@@ -154,7 +154,9 @@ sees (`--json` for everything, `--watch` to follow changes).
 ## Releasing
 
 Bump `version` in both `herdr-plugin.toml` and `Cargo.toml` (a test checks
-they match), merge, then push a tag with the plain version, e.g. `0.1.0`
-(no `v` prefix). The release workflow builds the
-four binaries, writes `.sha256` files and `SHA256SUMS`, and publishes a
-GitHub release, which the install step downloads.
+they match) and merge to `main`. Then either push a tag with the plain
+version (e.g. `0.1.2`, no `v`), or on GitHub use **Releases → Draft a new
+release**, type the version as a new tag on `main`, and publish. Either way
+the release workflow builds the four binaries and attaches them, with
+`.sha256` files and `SHA256SUMS`, to that version's release, which the install
+step downloads.

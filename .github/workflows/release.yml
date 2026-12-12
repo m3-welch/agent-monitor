@@ -1,10 +1,20 @@
 name: Release
 
-# Push a plain version tag `X.Y.Z` (no `v`) matching `version` in herdr-plugin.toml and Cargo.toml.
-# scripts/install.sh downloads these assets during `herdr plugin install`.
+# Release a plain version tag `X.Y.Z` (no `v`) matching `version` in
+# herdr-plugin.toml and Cargo.toml, either by pushing the tag or by publishing
+# a release for it on GitHub (which creates the tag). The binaries are
+# attached to that release; scripts/install.sh downloads them during
+# `herdr plugin install`.
 on:
   push:
     tags: ["[0-9]+.[0-9]+.[0-9]+*"]
+  release:
+    types: [published]
+
+# Publishing a release from the web fires both events; build once per tag.
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: true
 
 permissions:
   contents: write
@@ -71,6 +81,13 @@ jobs:
         run: |
           cd dist
           cat *.sha256 > SHA256SUMS
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
-            --title "$GITHUB_REF_NAME" --generate-notes \
-            agent-monitor-* SHA256SUMS
+          tag="$GITHUB_REF_NAME"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            # Created on GitHub (e.g. "Draft a new release"): attach to it.
+            gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber \
+              agent-monitor-* SHA256SUMS
+          else
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" \
+              --title "$tag" --generate-notes \
+              agent-monitor-* SHA256SUMS
+          fi

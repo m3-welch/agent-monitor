@@ -95,7 +95,7 @@ Each milestone ends in something runnable and reviewable.
     live session. The `open` / `open-popup` actions, the agents view and `o`
     (focus moved to `w1:p2`) all worked.
   - **Still open:**
-    - Publish a first release (`0.1.1` tag) and re-test the prebuilt path.
+    - Publish a first release (`0.1.2` tag) and re-test the prebuilt path.
     - Try install on macOS.
     - Add the `herdr-plugin` GitHub topic (a repo setting, not code).
     - Choose a license.
