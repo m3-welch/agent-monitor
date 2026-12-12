@@ -1,0 +1,28 @@
+---
+source: tests/render.rs
+expression: out
+---
+ Agent Monitor · Copilot CLI · /work/demo                             ● working
+┏ General — Run migration ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ✗ failed ┓
+┃from main · tools 0 · 20s · background                                        ┃
+┃log tests/fixtures/copilot/schema-derived/5b0c7e2a-0000-4000-800…/events.jsonl┃
+┃▾ Prompt (p)                                                                  ┃
+┃  Run the pending database migration against the dev database and report any  ┃
+┃  errors.                                                                     ┃
+┃▾ Error (r)                                                                   ┃
+┃  <redacted>                                                                  ┃
+┃Timeline                                                       no activity yet┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ ↑↓ scroll  g/G top/bottom  p prompt  r result  esc back  q quit

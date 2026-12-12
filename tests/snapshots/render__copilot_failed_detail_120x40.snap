@@ -1,0 +1,44 @@
+---
+source: tests/render.rs
+expression: out
+---
+ Agent Monitor · Copilot CLI · /work/demo                                                                     ● working
+┌ copilot (Copilot CLI · claude-sonnet-5-5) ─────────────────────┐┏ General — Run migration ━━━━━━━━━━━━━━━━━ ✗ failed ┓
+│● working  updated 30s ago                                      │┃from main · tools 0 · 20s · background              ┃
+│tools 3  subagents 3 (0 running)                                │┃log tests/fixtures/copilot/schema-deri…/events.jsonl┃
+│                                                                │┃▾ Prompt (p)                                        ┃
+│Said <redacted>                                                 │┃  Run the pending database migration against the dev┃
+│                                                                │┃  database and report any errors.                   ┃
+│Recent                                                          │┃▾ Error (r)                                         ┃
+│10:00:40   msg    <redacted>                                    │┃  <redacted>                                        ┃
+│10:00:22   ↳ General Run migration                              │┃Timeline                             no activity yet┃
+│10:00:20 … task   <redacted>                                    │┃                                                    ┃
+│10:00:14   ↳ Explore Find auth middleware                       │┃                                                    ┃
+│10:00:12 … task   <redacted>                                    │┃                                                    ┃
+│10:00:08 ✓ view   <redacted>                                    │┃                                                    ┃
+│                                                                │┃                                                    ┃
+│                                                                │┃                                                    ┃
+│                                                                │┃                                                    ┃
+│                                                                │┃                                                    ┃
+│                                                                │┃                                                    ┃
+│                                                                │┃                                                    ┃
+│                                                                │┃                                                    ┃
+│                                                                │┃                                                    ┃
+│                                                                │┃                                                    ┃
+│                                                                │┃                                                    ┃
+│                                                                │┃                                                    ┃
+│                                                                │┃                                                    ┃
+│                                                                │┃                                                    ┃
+│                                                                │┃                                                    ┃
+│                                                                │┃                                                    ┃
+│                                                                │┃                                                    ┃
+│                                                                │┃                                                    ┃
+│                                                                │┃                                                    ┃
+│                                                                │┃                                                    ┃
+│                                                                │┃                                                    ┃
+│                                                                │┃                                                    ┃
+│                                                                │┃                                                    ┃
+│                                                                │┃                                                    ┃
+│                                                                │┃                                                    ┃
+└────────────────────────────────────────────────────────────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ ↑↓ scroll  g/G top/bottom  p prompt  r result  esc back  q quit

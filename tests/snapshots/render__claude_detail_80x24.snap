@@ -1,0 +1,28 @@
+---
+source: tests/render.rs
+expression: out
+---
+ Agent Monitor · Claude Code · /work/demo                             ● working
+┏ web-fetch — Read herdr plugin docs ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ✓ done ┓
+┃from main · claude-haiku-5-5 · tools 5 (2 failed) · tokens 8.5k · 6s          ┃
+┃log tests/fixtures/claude/foreground-subagent/3…/agent-a9da14814a346bc63.jsonl┃
+┃▸ Prompt (p) <redacted>                                                       ┃
+┃▾ Result (r)                                                                  ┃
+┃  <redacted>                                                                  ┃
+┃Timeline                                                             following┃
+┃14:11:54 ✗ WebFetch <redacted>                                                ┃
+┃           <redacted>                                                         ┃
+┃14:11:54 ✗ WebFetch <redacted>                                                ┃
+┃           <redacted>                                                         ┃
+┃14:11:58 ✓ SubagentHandback                                                   ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ ↑↓ scroll  g/G top/bottom  p prompt  r result  esc back  q quit

@@ -104,15 +104,17 @@ subagent area (wide) or the whole body (medium/narrow); `Esc` returns.
 
 | Key | Action |
 | --- | --- |
-| `↑↓` / `jk` | Move selection |
+| `↑↓` / `jk` | Move selection (detail view: scroll the timeline) |
+| `PgUp` / `PgDn` | Detail view: scroll a page |
+| `p` / `r` | Detail view: expand/collapse prompt / result (M3) |
 | `tab` | Switch focus between main panel and subagent list |
 | `Enter` | Open detail view |
-| `Esc` | Back / close detail |
+| `Esc` | Back / close detail (quits from the dashboard) |
 | `h` | Toggle hide done |
 | `[` / `]` | Previous / next main agent (M2; the `m` picker comes in M4) |
 | `m` | Choose main agent |
 | `a` | Toggle all-agents mode |
-| `g` / `G` | First / last subagent (M2). Jump-to-pane moves to `p` in M4. |
+| `g` / `G` | First / last subagent; detail view: top / bottom (follow). Jump-to-pane needs a new key in M4 (`p` is taken by the detail view). |
 | `f` | Follow mode: auto-select newest active subagent |
 | `?` | Help overlay |
 | `q` | Quit |

@@ -1,0 +1,44 @@
+---
+source: tests/render.rs
+expression: out
+---
+ Agent Monitor · Copilot CLI · /work/demo                                                                     ● working
+┌ copilot (Copilot CLI · claude-sonnet-5-5) ──────────────────────────────┐┏ Subagents 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+│● working  updated 30s ago                                               │┃▸✓ Explore  18s  done                      ┃
+│tools 3  subagents 3 (0 running)                                         │┃   "Find auth middleware"                  ┃
+│                                                                         │┃   tools 2 · tokens 22k · claude-haiku-5-5 ┃
+│Said <redacted>                                                          │┃───────────────────────────────────────────┃
+│                                                                         │┃   ✓ Explore  4s  done                     ┃
+│Recent                                                                   │┃     "Check tests"                         ┃
+│10:00:40   msg    <redacted>                                             │┃     tools 1                               ┃
+│10:00:22   ↳ General Run migration                                       │┃───────────────────────────────────────────┃
+│10:00:20 … task   <redacted>                                             │┃ ✗ General  20s  failed  bg                ┃
+│10:00:14   ↳ Explore Find auth middleware                                │┃   "Run migration"                         ┃
+│10:00:12 … task   <redacted>                                             │┃   <redacted>                              ┃
+│10:00:08 ✓ view   <redacted>                                             │┃                                           ┃
+│                                                                         │┃                                           ┃
+│                                                                         │┃                                           ┃
+│                                                                         │┃                                           ┃
+│                                                                         │┃                                           ┃
+│                                                                         │┃                                           ┃
+│                                                                         │┃                                           ┃
+│                                                                         │┃                                           ┃
+│                                                                         │┃                                           ┃
+│                                                                         │┃                                           ┃
+│                                                                         │┃                                           ┃
+│                                                                         │┃                                           ┃
+│                                                                         │┃                                           ┃
+│                                                                         │┃                                           ┃
+│                                                                         │┃                                           ┃
+│                                                                         │┃                                           ┃
+│                                                                         │┃                                           ┃
+│                                                                         │┃                                           ┃
+│                                                                         │┃                                           ┃
+│                                                                         │┃                                           ┃
+│                                                                         │┃                                           ┃
+│                                                                         │┃                                           ┃
+│                                                                         │┃                                           ┃
+│                                                                         │┃                                           ┃
+│                                                                         │┃                                           ┃
+└─────────────────────────────────────────────────────────────────────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ ↑↓ select  ⏎ details  tab focus  h hide done  q quit

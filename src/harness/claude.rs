@@ -1,6 +1,6 @@
 //! Claude Code transcript parser. Format: `docs/formats/claude.md`.
 
-use super::{AgentRef, HarnessEvent, Outcome, one_line, parse_ts, tool_detail};
+use super::{AgentRef, HarnessEvent, Outcome, TEXT_CAP, clip, one_line, parse_ts, tool_detail};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 
@@ -53,7 +53,12 @@ pub fn parse_record(r: &Value, file_agent: &AgentRef) -> Vec<HarnessEvent> {
             }
             for b in content_blocks(msg) {
                 match b.get("type").and_then(Value::as_str) {
-                    Some("tool_use") => out.push(tool_use(b, &agent, at)),
+                    Some("tool_use") => {
+                        out.push(tool_use(b, &agent, at));
+                        if let Some(p) = spawn_prompt(b) {
+                            out.push(p);
+                        }
+                    }
                     Some("text") => {
                         let text = b.get("text").and_then(Value::as_str).unwrap_or("");
                         if !text.trim().is_empty() {
@@ -93,6 +98,9 @@ pub fn parse_record(r: &Value, file_agent: &AgentRef) -> Vec<HarnessEvent> {
                             agent: agent.clone(),
                             call_id: id.to_string(),
                             ok,
+                            error: (!ok)
+                                .then(|| one_line(&result_text(b), 200))
+                                .filter(|e| !e.is_empty()),
                             at,
                         });
                         if !ok {
@@ -116,8 +124,20 @@ pub fn parse_record(r: &Value, file_agent: &AgentRef) -> Vec<HarnessEvent> {
                 .get("toolUseResult")
                 .filter(|v| v.get("agentId").is_some())
             {
-                if let Some(ev) = subagent_result(res, find_tool_use_id(msg), at) {
+                let call = find_tool_use_id(msg);
+                if let Some(ev) = subagent_result(res, call.clone(), at) {
                     out.push(ev);
+                }
+                // The subagent's report is the spawn call's tool_result text.
+                let text = content_blocks(msg)
+                    .find(|b| b.get("type").and_then(Value::as_str) == Some("tool_result"))
+                    .map(result_text)
+                    .unwrap_or_default();
+                if let (Some(call), false) = (call, text.trim().is_empty()) {
+                    out.push(HarnessEvent::SubagentResult {
+                        spawn_call_id: call,
+                        text: clip(text.trim(), TEXT_CAP),
+                    });
                 }
             }
             // A plain user prompt (not a tool result) starts a turn.
@@ -135,6 +155,31 @@ fn content_blocks(msg: &Value) -> impl Iterator<Item = &Value> {
         .and_then(Value::as_array)
         .into_iter()
         .flatten()
+}
+
+/// Text of a `tool_result` block: a string or a list of text blocks.
+fn result_text(b: &Value) -> String {
+    match b.get("content") {
+        Some(Value::String(s)) => s.clone(),
+        Some(Value::Array(parts)) => parts
+            .iter()
+            .filter_map(|p| p.get("text").and_then(Value::as_str))
+            .collect::<Vec<_>>()
+            .join("\n"),
+        _ => String::new(),
+    }
+}
+
+fn spawn_prompt(b: &Value) -> Option<HarnessEvent> {
+    let name = b.get("name").and_then(Value::as_str)?;
+    if !SUBAGENT_TOOLS.contains(&name) {
+        return None;
+    }
+    let text = b.pointer("/input/prompt").and_then(Value::as_str)?;
+    Some(HarnessEvent::SubagentPrompt {
+        spawn_call_id: b.get("id").and_then(Value::as_str)?.to_string(),
+        text: clip(text.trim(), TEXT_CAP),
+    })
 }
 
 fn find_tool_use_id(msg: &Value) -> Option<String> {
@@ -327,6 +372,31 @@ mod tests {
                 at: None,
             }
         );
+    }
+
+    #[test]
+    fn captures_prompt_result_and_errors() {
+        let a = json!({"type":"assistant","message":{"content":[{"type":"tool_use","id":"t2",
+            "name":"Agent","input":{"subagent_type":"Explore","description":"d","prompt":"Find it"}}]}});
+        assert!(
+            parse_record(&a, &root()).contains(&HarnessEvent::SubagentPrompt {
+                spawn_call_id: "t2".into(),
+                text: "Find it".into()
+            })
+        );
+        let u = json!({"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"t2",
+            "content":[{"type":"text","text":"Found in src/a.rs"}]}]},
+            "toolUseResult":{"status":"completed","agentId":"a1"}});
+        assert!(
+            parse_record(&u, &root()).contains(&HarnessEvent::SubagentResult {
+                spawn_call_id: "t2".into(),
+                text: "Found in src/a.rs".into()
+            })
+        );
+        let e = json!({"type":"user","message":{"content":[{"type":"tool_result",
+            "tool_use_id":"t9","is_error":true,"content":"Exit code 1\nmore"}]}});
+        assert!(matches!(&parse_record(&e, &root())[0],
+            HarnessEvent::ToolFinished { error: Some(m), .. } if m == "Exit code 1"));
     }
 
     #[test]

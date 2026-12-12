@@ -1,0 +1,44 @@
+---
+source: tests/render.rs
+expression: out
+---
+ Agent Monitor · Claude Code · /work/demo                                                                     ● working
+┌ claude (Claude Code · claude-opus-5-5) ────────────────────────┐┏ web-fetch — Read herdr plugin docs ━━━━━━━━ ✓ done ┓
+│● working  updated 30s ago                                      │┃from main · claude-haiku-5-5 · tools 5 (2 failed) ·…┃
+│tools 53 (1 failed)  tokens 163.6k  subagents 1 (0 running)     │┃log tests/fixtures/cl…/agent-a9da14814a346bc63.jsonl┃
+│                                                                │┃▸ Prompt (p) <redacted>                             ┃
+│Now  Bash <redacted>                                            │┃▾ Result (r)                                        ┃
+│                                                                │┃  <redacted>                                        ┃
+│Recent                                                          │┃Timeline                                   following┃
+│14:25:01 … Bash   <redacted>                                    │┃14:11:54 ✗ WebFetch <redacted>                      ┃
+│14:24:58 ✓ Write  <redacted>                                    │┃           <redacted>                               ┃
+│14:24:24 ✗ Bash   <redacted>                                    │┃14:11:54 ✗ WebFetch <redacted>                      ┃
+│14:24:23   msg    <redacted>                                    │┃           <redacted>                               ┃
+│14:24:03 ✓ Bash   <redacted>                                    │┃14:11:58 ✓ SubagentHandback                         ┃
+│14:23:56   msg    <redacted>                                    │┃                                                    ┃
+│14:23:40 ✓ Bash   <redacted>                                    │┃                                                    ┃
+│14:23:38   msg    <redacted>                                    │┃                                                    ┃
+│14:23:36 ✓ Write  <redacted>                                    │┃                                                    ┃
+│14:23:26 ✓ Write  <redacted>                                    │┃                                                    ┃
+│14:23:16 ✓ Write  <redacted>                                    │┃                                                    ┃
+│14:23:10 ✓ Bash   <redacted>                                    │┃                                                    ┃
+│14:23:08   msg    <redacted>                                    │┃                                                    ┃
+│14:23:01 ✓ Bash   <redacted>                                    │┃                                                    ┃
+│14:23:00   msg    <redacted>                                    │┃                                                    ┃
+│14:22:54 ✓ Bash   <redacted>                                    │┃                                                    ┃
+│14:22:52 ✓ Bash   <redacted>                                    │┃                                                    ┃
+│14:22:51 ✓ Bash   <redacted>                                    │┃                                                    ┃
+│14:22:48 ✓ Bash   <redacted>                                    │┃                                                    ┃
+│14:22:33 ✓ Bash   <redacted>                                    │┃                                                    ┃
+│14:22:29 ✓ Bash   <redacted>                                    │┃                                                    ┃
+│14:22:22 ✓ Bash   <redacted>                                    │┃                                                    ┃
+│14:22:18 ✓ Bash   <redacted>                                    │┃                                                    ┃
+│14:22:16   msg    <redacted>                                    │┃                                                    ┃
+│14:22:14 ✓ Bash   <redacted>                                    │┃                                                    ┃
+│14:22:10 ✓ Bash   <redacted>                                    │┃                                                    ┃
+│14:21:59 ✓ Bash   <redacted>                                    │┃                                                    ┃
+│14:21:57   msg    <redacted>                                    │┃                                                    ┃
+│14:21:55 ✓ Bash   <redacted>                                    │┃                                                    ┃
+│14:21:51   msg    <redacted>                                    │┃                                                    ┃
+└────────────────────────────────────────────────────────────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ ↑↓ scroll  g/G top/bottom  p prompt  r result  esc back  q quit

@@ -3,7 +3,7 @@
 | Path | Origin | Harness version |
 | --- | --- | --- |
 | `claude/foreground-subagent/` | **Real** Claude Code session (this project's planning session), sanitized with `scripts/sanitize_claude.py`. One main agent, one foreground `web-fetch` subagent. | Claude Code 2.1.346 |
-| `copilot/schema-derived/` | **Hand-written** from the generated `session-events.d.ts` in `@github/copilot-sdk` 1.0.34. Not a recording. Covers sync, background, nested and failed subagents. | Copilot CLI 1.0.125 (schema only) |
+| `copilot/schema-derived/` | **Hand-written** from the generated `session-events.d.ts` in `@github/copilot-sdk` 1.0.34. Not a recording. Covers sync, background, nested and failed subagents, plus subagent prompts and a result. | Copilot CLI 1.0.125 (schema only) |
 
 Fixtures still wanted (see `docs/formats/*.md` § Open questions):
 

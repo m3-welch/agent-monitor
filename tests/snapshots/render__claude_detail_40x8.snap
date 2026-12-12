@@ -1,0 +1,12 @@
+---
+source: tests/render.rs
+expression: out
+---
+ Agent Monitor · Claude Code… ● working
+┏ web-fetch — Read herdr plu…━━ ✓ done ┓
+┃from main · claude-haiku-5-5 · tools …┃
+┃log tes…/agent-a9da14814a346bc63.jsonl┃
+┃Timeline                     following┃
+┃14:11:58 ✓ SubagentHandback           ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ ↑↓ scroll  g/G top/bottom  p prompt  r…

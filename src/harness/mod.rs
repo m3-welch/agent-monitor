@@ -85,7 +85,19 @@ pub enum HarnessEvent {
         agent: AgentRef,
         call_id: String,
         ok: bool,
+        /// First line of the error, for failed calls.
+        error: Option<String>,
         at: Option<Ts>,
+    },
+    /// The prompt a subagent was given (may arrive before the subagent).
+    SubagentPrompt {
+        spawn_call_id: String,
+        text: String,
+    },
+    /// A subagent's final report. Sessions ignore it for non-subagent calls.
+    SubagentResult {
+        spawn_call_id: String,
+        text: String,
     },
     Message {
         agent: AgentRef,
@@ -141,6 +153,17 @@ pub fn parse_ts(v: Option<&serde_json::Value>) -> Option<Ts> {
         .map(|d| d.with_timezone(&Utc))
 }
 
+/// Longest prompt/result text kept per subagent.
+pub const TEXT_CAP: usize = 8000;
+
+/// Keep at most `max` chars of `s`, marking the cut.
+pub fn clip(s: &str, max: usize) -> String {
+    match s.char_indices().nth(max) {
+        None => s.to_string(),
+        Some((i, _)) => format!("{}\n… (truncated)", &s[..i]),
+    }
+}
+
 /// First line of `s`, trimmed and cut to `max` chars with an ellipsis.
 pub fn one_line(s: &str, max: usize) -> String {
     let line = s
@@ -180,6 +203,12 @@ pub fn tool_detail(input: &serde_json::Value) -> Option<String> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn clip_marks_truncation() {
+        assert_eq!(clip("abc", 5), "abc");
+        assert_eq!(clip("abcdef", 3), "abc\n… (truncated)");
+    }
 
     #[test]
     fn one_line_truncates() {

@@ -1,6 +1,6 @@
 //! Copilot CLI `events.jsonl` parser. Format: `docs/formats/copilot.md`.
 
-use super::{AgentRef, HarnessEvent, Outcome, one_line, parse_ts, tool_detail};
+use super::{AgentRef, HarnessEvent, Outcome, TEXT_CAP, clip, one_line, parse_ts, tool_detail};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 
@@ -22,7 +22,32 @@ pub fn parse_event(e: &Value) -> Vec<HarnessEvent> {
         .map(AgentRef::Sub)
         .unwrap_or(AgentRef::Root);
 
-    let ev = match e.get("type").and_then(Value::as_str).unwrap_or("") {
+    let kind = e.get("type").and_then(Value::as_str).unwrap_or("");
+    let mut extra = Vec::new();
+    // A spawning tool call's prompt and result belong to the subagent. The
+    // session ignores these for calls that turn out not to be spawns.
+    if let Some(call) = s("toolCallId") {
+        if kind == "tool.execution_start" {
+            if let Some(p) = d.pointer("/arguments/prompt").and_then(Value::as_str) {
+                extra.push(HarnessEvent::SubagentPrompt {
+                    spawn_call_id: call.clone(),
+                    text: clip(p.trim(), TEXT_CAP),
+                });
+            }
+        }
+        if kind == "tool.execution_complete" {
+            if let Some(r) = d.pointer("/result/content").and_then(Value::as_str) {
+                if !r.trim().is_empty() {
+                    extra.push(HarnessEvent::SubagentResult {
+                        spawn_call_id: call,
+                        text: clip(r.trim(), TEXT_CAP),
+                    });
+                }
+            }
+        }
+    }
+
+    let ev = match kind {
         "session.start" | "session.resume" => HarnessEvent::SessionMeta {
             model: s("selectedModel"),
             cwd: d
@@ -64,6 +89,10 @@ pub fn parse_event(e: &Value) -> Vec<HarnessEvent> {
             agent,
             call_id: s("toolCallId").unwrap_or_default(),
             ok: d.get("success").and_then(Value::as_bool).unwrap_or(true),
+            error: d
+                .pointer("/error/message")
+                .and_then(Value::as_str)
+                .map(|m| one_line(m, 200)),
             at,
         },
         t @ ("permission.requested" | "permission.completed") => HarnessEvent::Blocked {
@@ -112,9 +141,11 @@ pub fn parse_event(e: &Value) -> Vec<HarnessEvent> {
                 at,
             }
         }
-        _ => return Vec::new(),
+        _ => return extra,
     };
-    vec![ev]
+    let mut out = vec![ev];
+    out.append(&mut extra);
+    out
 }
 
 /// Copilot's data root: `$COPILOT_HOME` or `~/.copilot`.
@@ -232,6 +263,26 @@ mod tests {
             } => assert_eq!(error.as_deref(), Some("boom")),
             other => panic!("{other:?}"),
         }
+    }
+
+    #[test]
+    fn spawn_call_prompt_and_result() {
+        let start = json!({"type":"tool.execution_start","data":{"toolCallId":"c2",
+            "toolName":"task","arguments":{"prompt":"Look around"}}});
+        assert!(parse_event(&start).contains(&HarnessEvent::SubagentPrompt {
+            spawn_call_id: "c2".into(),
+            text: "Look around".into()
+        }));
+        let done = json!({"type":"tool.execution_complete","data":{"toolCallId":"c2",
+            "success":true,"result":{"content":"Report"}}});
+        assert!(parse_event(&done).contains(&HarnessEvent::SubagentResult {
+            spawn_call_id: "c2".into(),
+            text: "Report".into()
+        }));
+        let failed = json!({"type":"tool.execution_complete","data":{"toolCallId":"c3",
+            "success":false,"error":{"message":"denied"}}});
+        assert!(matches!(&parse_event(&failed)[0],
+            HarnessEvent::ToolFinished { ok: false, error: Some(m), .. } if m == "denied"));
     }
 
     #[test]

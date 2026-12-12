@@ -1,0 +1,28 @@
+---
+source: tests/render.rs
+expression: out
+---
+ Agent Monitor · Copilot CLI · /work/demo                             ● working
+┌ copilot (Copilot CLI · claude-sonnet-5-5) ───────────────────────────────────┐
+│● working  updated 30s ago                                                    │
+│tools 3  subagents 3 (0 running)                                              │
+│                                                                              │
+│Said <redacted>                                                               │
+│                                                                              │
+│Recent                                                                        │
+│10:00:40   msg    <redacted>                                                  │
+│10:00:22   ↳ General Run migration                                            │
+│10:00:20 … task   <redacted>                                                  │
+│10:00:14   ↳ Explore Find auth middleware                                     │
+│10:00:12 … task   <redacted>                                                  │
+│10:00:08 ✓ view   <redacted>                                                  │
+└──────────────────────────────────────────────────────────────────────────────┘
+┏ Subagents 3 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃▸✓ Explore 18s done "Find auth middleware"                                    ┃
+┃   ✓ Explore 4s done "Check tests"                                            ┃
+┃ ✗ General 20s failed "Run migration"                                         ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ ↑↓ select  ⏎ details  tab focus  h hide done  q quit

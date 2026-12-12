@@ -50,6 +50,8 @@ pub struct Activity {
     /// For tools: `None` while running, then success/failure.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ok: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
@@ -97,6 +99,12 @@ pub struct Node {
     pub current: Option<Activity>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub last_message: Option<String>,
+    /// The subagent's task, as given by its parent.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub prompt: Option<String>,
+    /// The subagent's final report.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub result: Option<String>,
     pub stats: Stats,
     #[serde(skip)]
     pub recent: VecDeque<Activity>,
@@ -123,6 +131,8 @@ impl Node {
             finished_at: None,
             current: None,
             last_message: None,
+            prompt: None,
+            result: None,
             stats: Stats::default(),
             recent: VecDeque::new(),
             open_calls: Vec::new(),
@@ -173,6 +183,8 @@ pub struct Session {
     turn_open: bool,
     /// Response ids whose usage was already counted.
     seen_usage: std::collections::HashSet<String>,
+    /// Prompts seen before their subagent was created (Copilot order).
+    pending_prompts: HashMap<String, String>,
     pub ignored_events: u64,
 }
 
@@ -190,6 +202,7 @@ impl Session {
             calls: HashMap::new(),
             turn_open: false,
             seen_usage: Default::default(),
+            pending_prompts: HashMap::new(),
             ignored_events: 0,
         }
     }
@@ -289,6 +302,7 @@ impl Session {
                     detail,
                     call_id: Some(call_id),
                     ok: None,
+                    error: None,
                 };
                 n.current = Some(a.clone());
                 n.push(a);
@@ -297,6 +311,7 @@ impl Session {
                 agent,
                 call_id,
                 ok,
+                error,
                 at,
             } => {
                 let k = match self.calls.get(&call_id) {
@@ -316,11 +331,28 @@ impl Session {
                     .find(|a| a.call_id.as_deref() == Some(&call_id))
                 {
                     a.ok = Some(ok);
+                    a.error = error;
                 }
                 if n.current.as_ref().and_then(|c| c.call_id.as_deref()) == Some(&call_id) {
                     n.current = None;
                 }
             }
+            E::SubagentPrompt {
+                spawn_call_id,
+                text,
+            } => match self.nodes.get_mut(&spawn_call_id) {
+                Some(n) if spawn_call_id != ROOT => n.prompt = Some(text),
+                _ => {
+                    self.pending_prompts.insert(spawn_call_id, text);
+                }
+            },
+            E::SubagentResult {
+                spawn_call_id,
+                text,
+            } => match self.nodes.get_mut(&spawn_call_id) {
+                Some(n) if spawn_call_id != ROOT => n.result = Some(text),
+                _ => self.ignored_events += 1,
+            },
             E::Message { agent, text, at } => {
                 let k = self.resolve(&agent);
                 let n = self.nodes.get_mut(&k).unwrap();
@@ -333,6 +365,7 @@ impl Session {
                     detail: Some(text),
                     call_id: None,
                     ok: None,
+                    error: None,
                 });
             }
             E::Usage {
@@ -468,6 +501,7 @@ impl Session {
                     detail: description.clone(),
                     call_id: Some(key.clone()),
                     ok: None,
+                    error: None,
                 });
             }
         }
@@ -479,6 +513,9 @@ impl Session {
         n.model = model.or(n.model.take());
         if let Some(b) = background {
             n.background = b;
+        }
+        if let Some(p) = self.pending_prompts.remove(&key) {
+            n.prompt.get_or_insert(p);
         }
     }
 
@@ -665,6 +702,29 @@ mod tests {
         assert_eq!(n.current.as_ref().unwrap().label, "Read");
         assert!(s.node("agent:a1").is_none());
         assert_eq!(s.root().children, vec!["spawn1"]);
+    }
+
+    #[test]
+    fn prompt_before_spawn_and_result_after() {
+        let mut s = Session::new(Harness::CopilotCli);
+        s.apply(E::SubagentPrompt {
+            spawn_call_id: "c2".into(),
+            text: "look".into(),
+        });
+        s.apply(started("c2", Some("sub-a"), Some(AgentRef::Root)));
+        s.apply(E::SubagentResult {
+            spawn_call_id: "c2".into(),
+            text: "found".into(),
+        });
+        let n = s.node("c2").unwrap();
+        assert_eq!(n.prompt.as_deref(), Some("look"));
+        assert_eq!(n.result.as_deref(), Some("found"));
+        // Results for ordinary tool calls are dropped.
+        s.apply(E::SubagentResult {
+            spawn_call_id: "view-1".into(),
+            text: "file".into(),
+        });
+        assert_eq!(s.subagent_count(), 1);
     }
 
     #[test]

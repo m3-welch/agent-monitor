@@ -45,6 +45,27 @@ Each milestone ends in something runnable and reviewable.
 - Snapshot tests at 40×8, 60×20, 80×24, 100×30, 120×40, 200×60.
 - **Exit:** manual resize drag in herdr shows no panics, flicker, or lost
   selection.
+- **Status: done.**
+  - **Layout:** tiers wide (≥120), medium (80–119, card grid), narrow (40–79,
+    one line per subagent), short (<16 rows: one-line main summary) and too
+    small (<40×8). To leave a tier on the way down you must go 2 columns or
+    1 row past the threshold, so a pane border dragged back and forth across
+    120 or 80 doesn't flip the layout.
+  - **Detail view** (`Enter`):
+    - Meta line, log path, collapsible prompt (`p`) and result or error (`r`).
+    - Chronological timeline with tool errors in red.
+    - The timeline follows the newest entry until you scroll; `G` resumes.
+    - It replaces the subagent panel when wide and the whole body otherwise.
+    - The focused panel has a thick border (`Tab` switches).
+  - **Tests:** `tests/render.rs` has insta snapshots of both fixtures at the six
+    reference sizes (dashboard and detail). A seeded random walk of 3000
+    resizes and key presses checks for no panics and that the selection is
+    never lost.
+  - **Live check:** a real resize drag in tmux, 150 → 45 columns through both
+    breakpoints, plus the detail view, scrolling, prompt/result toggles and
+    quit. Checked against this project's live Claude Code session.
+  - **Known limitation:** while you're scrolled up in the timeline, new
+    activity moves the view by the number of new lines.
 
 ## M4 — herdr polish & install
 - Main-agent picker, all-agents mode, `g` jump, follow mode.

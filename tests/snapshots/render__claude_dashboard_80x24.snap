@@ -1,0 +1,28 @@
+---
+source: tests/render.rs
+expression: out
+---
+ Agent Monitor · Claude Code · /work/demo                             ● working
+┌ claude (Claude Code · claude-opus-5-5) ──────────────────────────────────────┐
+│● working  updated 30s ago                                                    │
+│tools 53 (1 failed)  tokens 163.6k  subagents 1 (0 running)                   │
+│                                                                              │
+│Now  Bash <redacted>                                                          │
+│                                                                              │
+│Recent                                                                        │
+│14:25:01 … Bash   <redacted>                                                  │
+│14:24:58 ✓ Write  <redacted>                                                  │
+│14:24:24 ✗ Bash   <redacted>                                                  │
+│14:24:23   msg    <redacted>                                                  │
+│14:24:03 ✓ Bash   <redacted>                                                  │
+│14:23:56   msg    <redacted>                                                  │
+│14:23:40 ✓ Bash   <redacted>                                                  │
+│14:23:38   msg    <redacted>                                                  │
+│14:23:36 ✓ Write  <redacted>                                                  │
+└──────────────────────────────────────────────────────────────────────────────┘
+┏ Subagents 1 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃▸✓ web-fetch  6s  done                                                        ┃
+┃   "Read herdr plugin docs"                                                   ┃
+┃   tools 5 · tokens 8.5k · claude-hai…                                        ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ ↑↓ select  ⏎ details  tab focus  h hide done  q quit

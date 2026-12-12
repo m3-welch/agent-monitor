@@ -2,7 +2,9 @@
 
 use crate::monitor::{RootSnapshot, Snapshot};
 use crate::session::{Node, Status, TreeNode};
+use crate::ui::layout::Tier;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use std::cell::Cell;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Action {
@@ -11,26 +13,70 @@ pub enum Action {
     Down,
     Top,
     Bottom,
+    PageUp,
+    PageDown,
     ToggleHideDone,
     NextMain,
     PrevMain,
+    SwitchFocus,
+    Open,
+    Back,
+    TogglePrompt,
+    ToggleResult,
 }
 
-pub fn action_for(key: KeyEvent) -> Option<Action> {
+/// Map a key to an action. Keys mean different things in the detail view.
+pub fn action_for(key: KeyEvent, in_detail: bool) -> Option<Action> {
     if key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('c') {
         return Some(Action::Quit);
     }
     Some(match key.code {
-        KeyCode::Char('q') | KeyCode::Esc => Action::Quit,
+        KeyCode::Char('q') => Action::Quit,
+        KeyCode::Esc | KeyCode::Backspace if in_detail => Action::Back,
+        KeyCode::Esc => Action::Quit,
         KeyCode::Up | KeyCode::Char('k') => Action::Up,
         KeyCode::Down | KeyCode::Char('j') => Action::Down,
         KeyCode::Home | KeyCode::Char('g') => Action::Top,
         KeyCode::End | KeyCode::Char('G') => Action::Bottom,
+        KeyCode::PageUp => Action::PageUp,
+        KeyCode::PageDown => Action::PageDown,
         KeyCode::Char('h') => Action::ToggleHideDone,
         KeyCode::Char(']') => Action::NextMain,
         KeyCode::Char('[') => Action::PrevMain,
+        KeyCode::Char('p') if in_detail => Action::TogglePrompt,
+        KeyCode::Char('r') if in_detail => Action::ToggleResult,
+        KeyCode::Tab | KeyCode::BackTab if !in_detail => Action::SwitchFocus,
+        KeyCode::Enter if !in_detail => Action::Open,
         _ => return None,
     })
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Focus {
+    Main,
+    #[default]
+    Subagents,
+}
+
+/// The detail view's state.
+#[derive(Debug, Default)]
+pub struct Detail {
+    /// Subagent key, or `None` for the main agent.
+    pub target: Option<String>,
+    /// Timeline scroll, counted in lines up from the bottom; 0 follows new activity.
+    pub from_bottom: usize,
+    pub show_prompt: bool,
+    pub show_result: bool,
+    /// Written by the renderer: the furthest the timeline can scroll and the
+    /// visible page height, so key handling can clamp without a terminal.
+    pub max_scroll: Cell<usize>,
+    pub page: Cell<usize>,
+}
+
+impl Detail {
+    pub fn following(&self) -> bool {
+        self.from_bottom == 0
+    }
 }
 
 /// One visible row in the subagent list.
@@ -90,6 +136,10 @@ pub struct App {
     pub quit: bool,
     /// herdr pane focused when we opened: preferred main agent.
     pub preferred_pane: Option<String>,
+    pub focus: Focus,
+    pub detail: Option<Detail>,
+    /// Layout tier of the last frame (for hysteresis).
+    pub tier: Option<Tier>,
 }
 
 impl App {
@@ -107,8 +157,76 @@ impl App {
     }
 
     pub fn apply(&mut self, action: Action, snap: &Snapshot) {
+        if let Some(d) = &mut self.detail {
+            let max = d.max_scroll.get();
+            let page = d.page.get().max(1);
+            let handled = match action {
+                Action::Back => {
+                    self.detail = None;
+                    true
+                }
+                Action::Up => {
+                    d.from_bottom = (d.from_bottom + 1).min(max);
+                    true
+                }
+                Action::Down => {
+                    d.from_bottom = d.from_bottom.saturating_sub(1);
+                    true
+                }
+                Action::PageUp => {
+                    d.from_bottom = (d.from_bottom + page).min(max);
+                    true
+                }
+                Action::PageDown => {
+                    d.from_bottom = d.from_bottom.saturating_sub(page);
+                    true
+                }
+                Action::Top => {
+                    d.from_bottom = max;
+                    true
+                }
+                Action::Bottom => {
+                    d.from_bottom = 0;
+                    true
+                }
+                Action::TogglePrompt => {
+                    d.show_prompt = !d.show_prompt;
+                    true
+                }
+                Action::ToggleResult => {
+                    d.show_result = !d.show_result;
+                    true
+                }
+                _ => false,
+            };
+            if handled {
+                return;
+            }
+        }
         match action {
             Action::Quit => self.quit = true,
+            Action::SwitchFocus => {
+                self.focus = match self.focus {
+                    Focus::Main => Focus::Subagents,
+                    Focus::Subagents => Focus::Main,
+                }
+            }
+            Action::Open => {
+                let target = match self.focus {
+                    Focus::Main => None,
+                    Focus::Subagents => self.selected.clone(),
+                };
+                self.detail = Some(Detail {
+                    target,
+                    show_result: true,
+                    ..Default::default()
+                });
+            }
+            Action::Back
+            | Action::PageUp
+            | Action::PageDown
+            | Action::TogglePrompt
+            | Action::ToggleResult => {}
             Action::ToggleHideDone => self.hide_done = !self.hide_done,
             Action::NextMain | Action::PrevMain => {
                 let n = snap.roots.len();
@@ -126,6 +244,7 @@ impl App {
                     self.main = Some(snap.roots[next].id.clone());
                     self.selected = None;
                     self.last_index = 0;
+                    self.detail = None;
                 }
             }
             Action::Up | Action::Down | Action::Top | Action::Bottom => {
@@ -150,7 +269,7 @@ impl App {
         self.reconcile(snap);
     }
 
-    fn row_keys(&self, snap: &Snapshot) -> Vec<String> {
+    pub fn row_keys(&self, snap: &Snapshot) -> Vec<String> {
         self.main_root(snap)
             .and_then(|r| r.tree.as_ref())
             .map(|t| {
@@ -163,8 +282,22 @@ impl App {
             .unwrap_or_default()
     }
 
+    /// The node the detail view shows, if it's open and the node still exists.
+    pub fn detail_node<'a>(&self, snap: &'a Snapshot) -> Option<&'a TreeNode> {
+        let d = self.detail.as_ref()?;
+        let tree = self.main_root(snap)?.tree.as_ref()?;
+        match &d.target {
+            None => Some(tree),
+            Some(k) => find(tree, k),
+        }
+    }
+
     /// Fix up main agent and selection after the data changed.
     pub fn reconcile(&mut self, snap: &Snapshot) {
+        if self.detail.is_some() && self.detail_node(snap).is_none() {
+            // The agent being inspected went away (or the main agent changed).
+            self.detail = None;
+        }
         if self.main_root(snap).is_none() {
             let pick = self
                 .preferred_pane
@@ -192,6 +325,14 @@ impl App {
             }
         }
     }
+}
+
+/// Find a node by key anywhere in a tree.
+pub fn find<'a>(t: &'a TreeNode, key: &str) -> Option<&'a TreeNode> {
+    if t.node.key == key {
+        return Some(t);
+    }
+    t.children.iter().find_map(|c| find(c, key))
 }
 
 #[cfg(test)]
@@ -322,13 +463,79 @@ pub mod tests {
     #[test]
     fn keys_map_to_actions() {
         use ratatui::crossterm::event::KeyEvent;
-        let k = |c| action_for(KeyEvent::from(c));
+        let k = |c| action_for(KeyEvent::from(c), false);
+        let d = |c| action_for(KeyEvent::from(c), true);
         assert_eq!(k(KeyCode::Char('h')), Some(Action::ToggleHideDone));
         assert_eq!(k(KeyCode::Down), Some(Action::Down));
         assert_eq!(k(KeyCode::Char('x')), None);
+        assert_eq!(k(KeyCode::Esc), Some(Action::Quit));
+        assert_eq!(d(KeyCode::Esc), Some(Action::Back));
+        assert_eq!(k(KeyCode::Enter), Some(Action::Open));
+        assert_eq!(d(KeyCode::Char('p')), Some(Action::TogglePrompt));
+        assert_eq!(k(KeyCode::Char('p')), None);
         assert_eq!(
-            action_for(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL)),
+            action_for(
+                KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL),
+                true
+            ),
             Some(Action::Quit)
         );
+    }
+
+    #[test]
+    fn detail_opens_on_selection_scrolls_and_closes() {
+        let snap = sample_snapshot();
+        let mut app = App::new(None, false);
+        app.reconcile(&snap);
+        app.apply(Action::Down, &snap);
+        app.apply(Action::Open, &snap);
+        assert_eq!(app.detail.as_ref().unwrap().target.as_deref(), Some("b"));
+        assert_eq!(app.detail_node(&snap).unwrap().node.key, "b");
+
+        // Scrolling is clamped to what the renderer reported.
+        app.detail.as_ref().unwrap().max_scroll.set(3);
+        app.detail.as_ref().unwrap().page.set(2);
+        app.apply(Action::Up, &snap);
+        app.apply(Action::PageUp, &snap);
+        app.apply(Action::PageUp, &snap);
+        assert_eq!(app.detail.as_ref().unwrap().from_bottom, 3);
+        assert!(!app.detail.as_ref().unwrap().following());
+        app.apply(Action::Bottom, &snap);
+        assert!(app.detail.as_ref().unwrap().following());
+        // Up/Down in detail don't move the list selection.
+        assert_eq!(app.selected.as_deref(), Some("b"));
+
+        app.apply(Action::Back, &snap);
+        assert!(app.detail.is_none());
+    }
+
+    #[test]
+    fn main_focus_opens_the_main_agent() {
+        let snap = sample_snapshot();
+        let mut app = App::new(None, false);
+        app.reconcile(&snap);
+        app.apply(Action::SwitchFocus, &snap);
+        assert_eq!(app.focus, Focus::Main);
+        app.apply(Action::Open, &snap);
+        assert_eq!(
+            app.detail_node(&snap).unwrap().node.key,
+            crate::session::ROOT
+        );
+    }
+
+    #[test]
+    fn detail_closes_when_its_agent_disappears() {
+        let snap = sample_snapshot();
+        let mut app = App::new(None, false);
+        app.reconcile(&snap);
+        app.apply(Action::Open, &snap);
+        assert!(app.detail.is_some());
+        let empty = Snapshot {
+            source: "test".into(),
+            herdr_error: None,
+            roots: vec![],
+        };
+        app.reconcile(&empty);
+        assert!(app.detail.is_none());
     }
 }

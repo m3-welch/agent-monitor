@@ -1,0 +1,12 @@
+---
+source: tests/render.rs
+expression: out
+---
+ Agent Monitor · Copilot CLI… ● working
+┌ copilot (Copilot CLI · claude-sonn…──┐
+│● working <…   tools 3 · subagents 0/3│
+└──────────────────────────────────────┘
+┏ Subagents 3 ━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃▸✓ Explore 18s done "Find auth middle…┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1-1/3 ┛
+ ↑↓ select  ⏎ details  tab focus  h hid…

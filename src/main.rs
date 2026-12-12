@@ -8,7 +8,6 @@ use agent_monitor::{
     prefs, ui,
 };
 use anyhow::Result;
-use chrono::Utc;
 use clap::{Parser, Subcommand};
 use ratatui::crossterm::event::{self, Event, KeyEventKind};
 use std::time::{Duration, Instant};
@@ -144,14 +143,18 @@ fn tui_loop(
         }
         if dirty || last_draw.elapsed() >= CLOCK {
             // The area is re-read every frame, so a resize just means a redraw.
-            terminal.draw(|f| ui::render(f, &snap, app, Utc::now()))?;
+            // The tier is decided here (with hysteresis) and kept for next time.
+            let size = terminal.size()?;
+            app.tier = Some(ui::layout::tier(size.width, size.height, app.tier));
+            let ctx = ui::RenderCtx::local();
+            terminal.draw(|f| ui::render(f, &snap, app, &ctx))?;
             dirty = false;
             last_draw = Instant::now();
         }
         if event::poll(Duration::from_millis(100))? {
             match event::read()? {
                 Event::Key(key) if key.kind == KeyEventKind::Press => {
-                    if let Some(a) = app::action_for(key) {
+                    if let Some(a) = app::action_for(key, app.detail.is_some()) {
                         app.apply(a, &snap);
                         dirty = true;
                     }

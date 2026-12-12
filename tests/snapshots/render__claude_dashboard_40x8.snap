@@ -1,0 +1,12 @@
+---
+source: tests/render.rs
+expression: out
+---
+ Agent Monitor · Claude Code… ● working
+┌ claude (Claude Code · claude-opus-…──┐
+│● working …   tools 53 · subagents 0/1│
+└──────────────────────────────────────┘
+┏ Subagents 1 ━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃▸✓ web-fetch 6s done "Read herdr plug…┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ ↑↓ select  ⏎ details  tab focus  h hid…

@@ -4,10 +4,11 @@ A [herdr](https://github.com/ogulcancelik/herdr) plugin: a terminal dashboard
 for watching a coding agent and its subagents, for Claude Code and GitHub
 Copilot CLI.
 
-> **Status: early development (M2).** The dashboard works: main agent
-> panel, subagent list, live updates, hide-done (`h`), resizing. Detail view
-> and remaining layout tiers come in M3. See [`docs/plan/`](docs/plan/README.md). See [`docs/plan/`](docs/plan/README.md) for the plan and
-> [`docs/formats/`](docs/formats/) for the harness log formats.
+> **Status: early development (M3).** The dashboard works: main agent
+> panel, subagent list, live updates, a detail view for any agent,
+> hide-done (`h`), and layouts from 200×60 down to 40×8. Packaging and
+> prebuilt binaries come in M4. See [`docs/plan/`](docs/plan/README.md) for
+> the plan and [`docs/formats/`](docs/formats/) for the harness log formats.
 
 ## Install (once released)
 
@@ -51,6 +52,18 @@ cargo test                       # unit, manifest and fixture tests
 | --- | --- |
 | `↑` `↓` / `j` `k` | Select subagent |
 | `g` / `G` | First / last subagent |
+| `Tab` | Focus the main panel or the subagent list |
+| `Enter` | Details for the selected subagent (or the main agent, if focused) |
 | `h` | Hide / show finished subagents (failed ones stay visible); remembered |
 | `[` / `]` | Previous / next main agent |
 | `q` / `Esc` | Quit |
+
+In the detail view:
+
+| Key | Action |
+| --- | --- |
+| `↑` `↓` / `j` `k`, `PgUp` `PgDn` | Scroll the timeline |
+| `g` / `G` | Oldest / newest (`G` resumes following new activity) |
+| `p` / `r` | Expand / collapse the prompt / the result or error |
+| `Esc` / `Backspace` | Back to the dashboard |
+| `q` | Quit |

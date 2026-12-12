@@ -57,6 +57,44 @@ pub fn fit(s: &str, width: usize) -> String {
     out
 }
 
+/// Word-wrap to `width` columns. Keeps blank lines; breaks overlong words.
+pub fn wrap(text: &str, width: usize) -> Vec<String> {
+    use unicode_width::UnicodeWidthChar;
+    let width = width.max(1);
+    let mut out = Vec::new();
+    for para in text.lines() {
+        let mut line = String::new();
+        let mut w = 0;
+        for word in para.split(' ') {
+            let ww: usize = word.chars().map(|c| c.width().unwrap_or(0)).sum();
+            let gap = usize::from(!line.is_empty());
+            if w + gap + ww <= width {
+                if gap == 1 {
+                    line.push(' ');
+                }
+                line.push_str(word);
+                w += gap + ww;
+                continue;
+            }
+            if !line.is_empty() {
+                out.push(std::mem::take(&mut line));
+                w = 0;
+            }
+            for c in word.chars() {
+                let cw = c.width().unwrap_or(0);
+                if w + cw > width {
+                    out.push(std::mem::take(&mut line));
+                    w = 0;
+                }
+                line.push(c);
+                w += cw;
+            }
+        }
+        out.push(line);
+    }
+    out
+}
+
 /// Shorten a path from the middle: `~/src/…/auth.rs`.
 pub fn path(p: &str, width: usize) -> String {
     let home = std::env::var("HOME").unwrap_or_default();
@@ -111,5 +149,15 @@ mod tests {
     fn middle_truncated_paths() {
         assert_eq!(path("/a/b/c/d/e/file.rs", 12), "/a/…/file.rs");
         assert_eq!(path("/short", 20), "/short");
+    }
+
+    #[test]
+    fn wrap_breaks_on_words_and_long_runs() {
+        assert_eq!(wrap("one two three", 7), vec!["one two", "three"]);
+        assert_eq!(wrap("abcdefghij", 4), vec!["abcd", "efgh", "ij"]);
+        assert_eq!(wrap("a\n\nb", 10), vec!["a", "", "b"]);
+        for l in wrap("x".repeat(50).as_str(), 7) {
+            assert!(l.len() <= 7);
+        }
     }
 }

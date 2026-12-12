@@ -20,4 +20,5 @@ lto = "thin"
 strip = true
 
 [dev-dependencies]
+insta = "1"
 toml = "1.2.3"
