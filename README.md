@@ -10,6 +10,23 @@ Copilot CLI.
 > prebuilt binaries come in M4. See [`docs/plan/`](docs/plan/README.md) for
 > the plan and [`docs/formats/`](docs/formats/) for the harness log formats.
 
+![Dashboard: the main agent on the left, subagent cards on the right](docs/screenshots/wide.png)
+
+Press `Enter` on a subagent for its prompt, result and a timeline of what it did:
+
+![Detail view for a subagent, beside the main agent](docs/screenshots/detail.png)
+
+The layout adapts to the pane size: a card grid at medium widths, one line per
+subagent when narrow.
+
+<p>
+  <img src="docs/screenshots/medium.png" alt="Medium width: main agent on top, a grid of subagent cards below" width="58%">
+  <img src="docs/screenshots/narrow.png" alt="Narrow: main agent on top, one line per subagent" width="38%">
+</p>
+
+<sub>Screenshots are rendered from a made-up demo session by
+<code>examples/screenshots.rs</code>.</sub>
+
 ## Install (once released)
 
 ```bash
@@ -44,6 +61,13 @@ cargo test                       # unit, manifest and fixture tests
 ./bin/agent-monitor dump --json
 ./bin/agent-monitor dump --watch                       # reprint on every change
 ./bin/agent-monitor dump --standalone --within-mins 30 # no herdr: scan recent sessions
+```
+
+To regenerate the screenshots (needs Node with Playwright and Chromium):
+
+```bash
+cargo run --example screenshots -- docs/screenshots
+node scripts/screenshots.js docs/screenshots && rm docs/screenshots/*.html
 ```
 
 ## Keys
