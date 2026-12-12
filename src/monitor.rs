@@ -499,11 +499,27 @@ mod tests {
     use super::*;
     use crate::herdr::AgentSession;
 
-    fn tmpdir(name: &str) -> PathBuf {
+    /// A scratch directory, removed when the test ends.
+    struct Scratch(PathBuf);
+
+    impl std::ops::Deref for Scratch {
+        type Target = Path;
+        fn deref(&self) -> &Path {
+            &self.0
+        }
+    }
+
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn tmpdir(name: &str) -> Scratch {
         let d = std::env::temp_dir().join(format!("am-mon-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
-        d
+        Scratch(d)
     }
 
     fn agent(kind: &str, cwd: &str, session: Option<(&str, &str)>) -> HerdrAgent {
@@ -529,7 +545,7 @@ mod tests {
         std::fs::create_dir_all(&proj).unwrap();
         std::fs::write(proj.join("s1.jsonl"), "").unwrap();
         let data = DataRoots {
-            claude: Some(root.clone()),
+            claude: Some(root.to_path_buf()),
             copilot: None,
         };
 
@@ -565,7 +581,7 @@ mod tests {
         .unwrap();
         let data = DataRoots {
             claude: None,
-            copilot: Some(root),
+            copilot: Some(root.to_path_buf()),
         };
         let ev = sess.join("events.jsonl");
         assert_eq!(

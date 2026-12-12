@@ -74,6 +74,31 @@ Each milestone ends in something runnable and reviewable.
   topic.
 - **Exit:** `herdr plugin install m3-welch/agent-monitor` works on a clean
   Linux and macOS machine.
+- **Status: done on Linux; macOS not yet tried; no release published.**
+  - **Keys:** `a`/`m` opens an agents view. It does the job of both the
+    planned picker and all-agents mode, since both would list every root
+    agent and let you promote one. `o` jumps to the agent's pane via
+    `agent.focus` (the planned `g` key is taken by first/last). `f` follows
+    the newest running subagent. `?` shows help.
+  - **Install:** `scripts/install.sh` downloads the release asset for this
+    OS/CPU (`agent-monitor-vX.Y.Z-<target>.tar.gz` plus `.sha256`), verifies
+    it, checks the binary runs, and otherwise builds with cargo. Tested against
+    a local fake release: good, bad checksum, missing, and no cargo.
+    `.github/workflows/release.yml` builds x86_64/aarch64 for Linux (musl) and
+    macOS on `v*` tags. It hasn't run yet because no tag has been pushed.
+  - **Manifest:** `open` / `open-popup` actions for key bindings.
+    `min_herdr_version` is 0.9.1, because 0.9.1 makes `agent focus` move
+    attached clients.
+  - **Live check (herdr 0.9.5, Linux):** `herdr plugin install --yes
+    m3-welch/agent-monitor` cloned, built from source (no release yet) and
+    registered the plugin in 21 s. The installed pane showed this project's
+    live session. The `open` / `open-popup` actions, the agents view and `o`
+    (focus moved to `w1:p2`) all worked.
+  - **Still open:**
+    - Publish a first release (`v0.1.0` tag) and re-test the prebuilt path.
+    - Try install on macOS.
+    - Add the `herdr-plugin` GitHub topic (a repo setting, not code).
+    - Choose a license.
 
 ## Testing strategy
 

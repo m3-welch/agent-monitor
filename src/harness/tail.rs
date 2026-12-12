@@ -91,7 +91,16 @@ mod tests {
     use std::io::Write;
     use std::path::Path;
 
-    fn tmp(name: &str) -> PathBuf {
+    /// A scratch directory, removed when the test ends.
+    struct Scratch(PathBuf);
+
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn tmp(name: &str) -> (Scratch, PathBuf) {
         let dir = std::env::temp_dir().join(format!(
             "agent-monitor-tail-{}-{}",
             std::process::id(),
@@ -99,7 +108,8 @@ mod tests {
         ));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        dir.join("f.jsonl")
+        let file = dir.join("f.jsonl");
+        (Scratch(dir), file)
     }
 
     fn append(p: &Path, s: &str) {
@@ -113,7 +123,7 @@ mod tests {
 
     #[test]
     fn missing_file_is_empty_then_appears() {
-        let p = tmp("missing");
+        let (_dir, p) = tmp("missing");
         let mut t = Tailer::new(&p);
         assert_eq!(t.poll().unwrap(), Poll::default());
         append(&p, "a\n");
@@ -122,7 +132,7 @@ mod tests {
 
     #[test]
     fn holds_partial_lines_until_complete() {
-        let p = tmp("partial");
+        let (_dir, p) = tmp("partial");
         let mut t = Tailer::new(&p);
         append(&p, "one\ntw");
         assert_eq!(t.poll().unwrap().lines, vec!["one"]);
@@ -133,7 +143,7 @@ mod tests {
 
     #[test]
     fn truncation_resets() {
-        let p = tmp("trunc");
+        let (_dir, p) = tmp("trunc");
         let mut t = Tailer::new(&p);
         append(&p, "aaaa\nbbbb\n");
         t.poll().unwrap();

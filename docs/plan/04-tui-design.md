@@ -98,7 +98,7 @@ subagent area (wide) or the whole body (medium/narrow); `Esc` returns.
   status) to change the main agent.
 - `a` toggles **all agents** mode: every root agent becomes a compact card
   with its subagent count; `Enter` promotes one to main.
-- `g` jumps herdr focus to the main/selected agent's pane (`agent.focus`).
+- `o` jumps herdr focus to the main agent's pane (`agent.focus`; subagents share their parent's pane).
 
 ## Keys
 
@@ -111,10 +111,10 @@ subagent area (wide) or the whole body (medium/narrow); `Esc` returns.
 | `Enter` | Open detail view |
 | `Esc` | Back / close detail (quits from the dashboard) |
 | `h` | Toggle hide done |
-| `[` / `]` | Previous / next main agent (M2; the `m` picker comes in M4) |
-| `m` | Choose main agent |
-| `a` | Toggle all-agents mode |
-| `g` / `G` | First / last subagent; detail view: top / bottom (follow). Jump-to-pane needs a new key in M4 (`p` is taken by the detail view). |
+| `[` / `]` | Previous / next main agent |
+| `a` / `m` | Agents view (M4): every root agent, grouped by workspace; `Enter` makes one main. Replaces the separate picker and all-agents mode. |
+| `o` | Focus the main agent's herdr pane (`agent.focus`); in the agents view, the highlighted one (M4) |
+| `g` / `G` | First / last subagent; detail view: top / bottom (follow) |
 | `f` | Follow mode: auto-select newest active subagent |
 | `?` | Help overlay |
 | `q` | Quit |
