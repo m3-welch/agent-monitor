@@ -1,0 +1,60 @@
+# 05 — Milestones, testing, risks
+
+Each milestone ends in something runnable and reviewable.
+
+## M0 — Format spike & scaffolding
+- Cargo project, CI (fmt, clippy, test), `herdr-plugin.toml` with a
+  placeholder pane, `herdr plugin link .` works.
+- Capture real Claude Code and Copilot CLI sessions with subagents; commit
+  sanitized fixtures; write `docs/formats/{claude,copilot}.md`.
+- **Exit:** fixtures committed; plan updated where formats differ.
+
+## M1 — Data layer (no UI)
+- herdr client: snapshot, agent list, event subscription with resync.
+- Shared JSONL tailer (offsets, truncation, file appearing later).
+- Claude and Copilot adapters → `HarnessEvent`s; `AgentTree` reducer.
+- `agent-monitor dump --json` debug command prints the live tree.
+- **Exit:** fixture-driven tests produce the expected trees; dump works live.
+
+## M2 — Dashboard MVP
+- Main panel + subagent list, wide and narrow layouts, live updates.
+- Hide-done toggle, selection, quit, terminal restore on panic.
+- **Exit:** usable inside herdr as a split pane for both harnesses.
+
+## M3 — Resize hardening & detail view
+- All breakpoints from 04, hysteresis, truncation, tiny-screen message.
+- Detail view with timeline, prompt, result.
+- Snapshot tests at 40×8, 60×20, 80×24, 100×30, 120×40, 200×60.
+- **Exit:** manual resize drag in herdr shows no panics, flicker, or lost
+  selection.
+
+## M4 — herdr polish & install
+- Main-agent picker, all-agents mode, `g` jump, follow mode.
+- `scripts/install.sh`, release workflow with prebuilt binaries + checksums.
+- README: install, keybinding, integrations, troubleshooting; `herdr-plugin`
+  topic.
+- **Exit:** `herdr plugin install m3-welch/agent-monitor` works on a clean
+  Linux and macOS machine.
+
+## Testing strategy
+
+| Layer | How |
+| --- | --- |
+| Parsers | Fixture JSONL → expected `HarnessEvent`s; fuzz-ish tests with truncated/garbled lines |
+| Reducer | Event sequences → expected `AgentTree` (incl. background subagents, nesting, out-of-order) |
+| Layout | `plan(Rect)` table tests per breakpoint and at each boundary ±1 |
+| Rendering | ratatui `TestBackend` + `insta` snapshots at the sizes above, with hide-done on/off and detail open |
+| Resize | Property test: random sequence of sizes + key presses never panics and keeps the selected agent id |
+| herdr | Mock socket server replaying recorded `session.snapshot` and event streams, incl. `events_lost` |
+| Manual | Checklist run in real herdr: split/tab/popup/zoom, drag-resize, both harnesses |
+
+## Risks
+
+| Risk | Mitigation |
+| --- | --- |
+| Harness log formats change without notice | Tolerant parsers, fixtures per version, harness version shown in UI, quick-patch releases |
+| No exact pane→session mapping without herdr integration | Recommend integrations; cwd heuristic flagged in UI |
+| Users lack a Rust toolchain at install | Prebuilt binaries in `[[build]]` script |
+| Large transcripts (MBs) | Tail from end on attach, only backfill recent N events; ring buffers |
+| herdr API changes | Pin `min_herdr_version`; use documented methods only; CLI fallback |
+| Copilot subagent support is newer/less documented | M0 spike decides how much subagent detail is feasible; degrade to tool-level activity |
