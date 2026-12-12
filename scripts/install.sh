@@ -56,8 +56,8 @@ download() {
   [ -n "$version" ] || { say "no version in herdr-plugin.toml"; return 1; }
   t=$(target) || { say "no prebuilt binary for $(uname -s) $(uname -m)"; return 1; }
   base=${AGENT_MONITOR_RELEASE_URL:-https://github.com/m3-welch/agent-monitor/releases/download}
-  name="agent-monitor-v$version-$t.tar.gz"
-  url="$base/v$version/$name"
+  name="agent-monitor-$version-$t.tar.gz"
+  url="$base/$version/$name"
   tmp=$(mktemp -d)
   trap 'rm -rf "$tmp"' EXIT
 
@@ -74,7 +74,7 @@ download() {
   tar -xzf "$tmp/$name" -C "$tmp" || { say "couldn't unpack $name"; return 1; }
   "$tmp/agent-monitor" --version >/dev/null 2>&1 || { say "downloaded binary doesn't run"; return 1; }
   mkdir -p bin && cp "$tmp/agent-monitor" bin/agent-monitor && chmod +x bin/agent-monitor || return 1
-  say "installed prebuilt v$version for $t (sha256 verified)"
+  say "installed prebuilt $version for $t (sha256 verified)"
 }
 
 build() {

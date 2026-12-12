@@ -154,6 +154,7 @@ sees (`--json` for everything, `--watch` to follow changes).
 ## Releasing
 
 Bump `version` in both `herdr-plugin.toml` and `Cargo.toml` (a test checks
-they match), merge, then push a `vX.Y.Z` tag. The release workflow builds the
+they match), merge, then push a tag with the plain version, e.g. `0.1.0`
+(no `v` prefix). The release workflow builds the
 four binaries, writes `.sha256` files and `SHA256SUMS`, and publishes a
 GitHub release, which the install step downloads.
