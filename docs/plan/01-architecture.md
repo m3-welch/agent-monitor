@@ -6,11 +6,18 @@
 | --- | --- |
 | Language | Rust (stable, edition 2021) |
 | TUI | `ratatui` + `crossterm` backend |
-| Async | `tokio` (socket stream, file watching, timers) |
-| File watching | `notify` (inotify/FSEvents) with a polling fallback |
+| Concurrency | Plain threads + `std::sync::mpsc` (changed in M1, was `tokio`) |
+| File watching | Polling tailer: one `stat` per file per tick (changed in M1, was `notify`) |
 | Serialization | `serde`, `serde_json` |
 | CLI args | `clap` |
 | Testing | ratatui `TestBackend` + `insta` snapshots; fixture JSONL files |
+
+> **M1 change:** no async runtime. The herdr subscription runs on one
+> thread and only sends "refresh now" signals; everything else is a
+> synchronous `Monitor::refresh()` called on each tick or signal. Polling a
+> handful of log files every 500 ms costs microseconds, and this avoids two
+> heavy dependencies and file-watcher platform quirks. The crate is split into
+> a library (`src/lib.rs`) and a thin binary so integration tests can use it.
 
 ## Process model
 
@@ -71,6 +78,10 @@ Status merging rule: for **root** agents herdr's status is authoritative
 activity. For **subagents** the harness log is the only source.
 
 ## Module layout
+
+Planned layout below; as built in M1 the data layer is `src/harness/{mod,tail,claude,copilot}.rs`,
+`src/session.rs` (reducer), `src/herdr.rs` (client + subscriber), `src/monitor.rs`
+(root discovery, session matching, tailing) and `src/dump.rs`.
 
 ```
 Cargo.toml

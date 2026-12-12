@@ -19,6 +19,11 @@ Each milestone ends in something runnable and reviewable.
 - Claude and Copilot adapters → `HarnessEvent`s; `AgentTree` reducer.
 - `agent-monitor dump --json` debug command prints the live tree.
 - **Exit:** fixture-driven tests produce the expected trees; dump works live.
+- **Status: done.** `tests/trees.rs` checks both fixtures (incl. nesting,
+  background, blocked→failed, usage dedupe). `dump --standalone --watch`
+  follows a live Claude Code session. herdr mode is covered by tests against
+  a fake herdr socket (agent list, errors, subscription, `events_lost`), not
+  yet against a running herdr server.
 
 ## M2 — Dashboard MVP
 - Main panel + subagent list, wide and narrow layouts, live updates.

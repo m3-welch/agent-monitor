@@ -4,8 +4,8 @@ A [herdr](https://github.com/ogulcancelik/herdr) plugin: a terminal dashboard
 for watching a coding agent and its subagents, for Claude Code and GitHub
 Copilot CLI.
 
-> **Status: early development (M0).** The plugin pane currently shows a
-> placeholder screen. See [`docs/plan/`](docs/plan/README.md) for the plan and
+> **Status: early development (M1).** The data layer works (see `dump`
+> below); the plugin pane still shows a placeholder screen until M2. See [`docs/plan/`](docs/plan/README.md) for the plan and
 > [`docs/formats/`](docs/formats/) for the harness log formats.
 
 ## Install (once released)
@@ -35,4 +35,10 @@ herdr plugin pane open --plugin m3-welch.agent-monitor --entrypoint dashboard
 cargo test                       # unit, manifest and fixture tests
 ./bin/agent-monitor              # runs standalone outside herdr too
 ./bin/agent-monitor --print-context
+
+# Print the agent/subagent tree (uses herdr if its socket is found)
+./bin/agent-monitor dump
+./bin/agent-monitor dump --json
+./bin/agent-monitor dump --watch                       # reprint on every change
+./bin/agent-monitor dump --standalone --within-mins 30 # no herdr: scan recent sessions
 ```
