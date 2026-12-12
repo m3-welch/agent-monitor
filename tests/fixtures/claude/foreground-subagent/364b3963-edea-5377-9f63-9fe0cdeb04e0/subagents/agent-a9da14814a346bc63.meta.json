@@ -1,0 +1,10 @@
+{
+  "spawnDepth": 1,
+  "requestShape": "foreground",
+  "isBuiltIn": true,
+  "toolUseId": "toolu_01HWPwUfhDMgXUXK9Deg5VVN",
+  "agentType": "web-fetch",
+  "model": "claude-haiku-5-5",
+  "finished": true,
+  "description": "Read herdr plugin docs"
+}

@@ -50,48 +50,53 @@ so the dashboard is useful for any herdr agent.
 
 ## Claude Code
 
+Full reference: [`docs/formats/claude.md`](../formats/claude.md) (verified
+from a real Claude Code 2.1.346 session in M0).
+
 Data root: `$CLAUDE_CONFIG_DIR` or `~/.claude`.
 
-- Transcript: `projects/<cwd with / and . replaced by ->/<session_id>.jsonl`,
-  one JSON object per line (`type: user|assistant|system|…`, `message`,
-  `timestamp`, `uuid`, `parentUuid`, `cwd`, `sessionId`).
-- Main-agent activity: `assistant` entries with `tool_use` content blocks
-  (tool name + input → "Edit src/foo.rs", "Bash: cargo test"); `tool_result`
-  blocks close them and give success/error; text blocks give the latest
-  message; `usage` gives tokens; `model` gives the model.
-- Subagents:
-  - **Spawn**: a `tool_use` of the subagent tool (`Task`, renamed `Agent` in
-    newer versions) in the parent, with `subagent_type`, `description`,
-    `prompt`. Its `tool_result` marks completion and carries the final report.
-  - **Subagent's own activity**: newer versions write each subagent's
-    transcript as `projects/<proj>/<session_id>/subagents/agent-<id>.jsonl`;
-    older versions inline subagent entries in the main file with
-    `isSidechain: true`. Support both.
-  - Background subagents: a spawn returns immediately and the agent keeps
-    running; completion comes later, so status follows the subagent file,
-    not the parent's tool_result.
-- Blocked state for root comes from herdr; for subagents we show "waiting
-  on permission" only if the log makes it explicit, else `working`.
+- Main transcript `projects/<encoded-cwd>/<session_id>.jsonl`.
+- Main-agent activity: `assistant` `tool_use` blocks, matching `tool_result`
+  blocks, `message.model`, `message.usage`; `ai-title` gives a session label.
+- Subagents (M0 findings, replacing my earlier guesses):
+  - Spawn is a `tool_use` named `Agent` (older: `Task`) with
+    `{subagent_type, description, prompt}`.
+  - Each subagent has `<session_id>/subagents/agent-<id>.jsonl` **and** an
+    `agent-<id>.meta.json` sidecar with `agentType`, `description`, `model`,
+    `spawnDepth`, `requestShape`, `finished`, and `toolUseId` (links to the
+    spawn). The adapter watches the `subagents/` directory and reads the meta
+    file first, so cards appear without parsing whole transcripts.
+  - Completion: the parent's `tool_result` record has `toolUseResult` with
+    `status`, `totalDurationMs`, `totalTokens`, `totalToolUseCount`, `toolStats`.
+  - Older versions inline subagent records with `isSidechain: true`; support
+    is kept but has no fixture yet.
+- Background-subagent details are still open (see the format doc).
 
 ## GitHub Copilot CLI
 
+Full reference: [`docs/formats/copilot.md`](../formats/copilot.md) (verified
+against the published SDK event schema and CLI changelog in M0; no real
+recording yet).
+
 Data root: `$COPILOT_HOME` or `~/.copilot`.
 
-- Session state: `session-state/<session_id>/events.jsonl` (older versions
-  used `history-session-state/*.json`; detect and support read-only).
-- Events are typed (e.g. `session.start`, `user.message`,
-  `assistant.message`, `tool.execution_start`, `tool.execution_complete`,
-  `subagent.started`, `subagent.completed` / `subagent.failed`), with ids
-  linking tool calls and subagents to their parents.
-- Subagents (custom agents / task delegation) map to `SubagentStarted` /
-  `SubagentFinished`; tool events carrying a parent/subagent id are attributed
-  to that subagent.
+- Sessions in `session-state/<session_id>/` (confirmed), events in
+  `events.jsonl` (filename to confirm). Legacy `history-session-state/` is
+  ignored in v1.
+- Every event has `id`, `parentId` (previous event, not parent agent),
+  `timestamp`, `type`, `data`, and `agentId` **only when a subagent emitted
+  it**. That one field attributes all tool activity to subagents.
+- `subagent.started` (`toolCallId`, `agentName`, `agentDisplayName`,
+  `agentDescription`, `executionMode`, `model`, `parentId` for nesting),
+  `subagent.completed` (`durationMs`, `totalTokens`, `totalToolCalls`,
+  `cancelled`), `subagent.failed` (`error`).
+- `permission.requested` with an `agentId` lets us show a **blocked
+  subagent**, which Claude Code's logs don't expose.
 
 ## Verification spike (first task of implementation)
 
-The Claude Code and Copilot CLI file formats above come from my knowledge of
-recent versions, not from docs I could fetch in this session, and both change
-often. Milestone 0 (see 05) is to:
+Done in M0 (see the format docs for what's confirmed and what's open). The
+original spike plan was:
 
 1. Run each harness with a task that spawns ≥2 subagents (one background).
 2. Capture the real files, sanitize them, and commit as fixtures.

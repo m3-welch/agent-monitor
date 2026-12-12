@@ -1,0 +1,24 @@
+id = "m3-welch.agent-monitor"
+name = "Agent Monitor"
+version = "0.1.0"
+# 0.9.0 is a placeholder floor; M1 confirms the oldest herdr with every API we use.
+min_herdr_version = "0.9.0"
+description = "Dashboard for agent and subagent activity (Claude Code, Copilot CLI)"
+platforms = ["linux", "macos"]
+
+[[build]]
+command = ["sh", "scripts/install.sh"]
+
+[[panes]]
+id = "dashboard"
+title = "Agent Monitor"
+placement = "split"
+command = ["./bin/agent-monitor"]
+
+[[panes]]
+id = "dashboard-popup"
+title = "Agent Monitor"
+placement = "popup"
+width = "90%"
+height = "85%"
+command = ["./bin/agent-monitor"]
