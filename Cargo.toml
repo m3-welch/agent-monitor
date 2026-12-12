@@ -1,6 +1,6 @@
 [package]
 name = "agent-monitor"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "herdr plugin: dashboard for agent and subagent activity (Claude Code, Copilot CLI)"
 repository = "https://github.com/m3-welch/agent-monitor"
