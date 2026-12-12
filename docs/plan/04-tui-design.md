@@ -94,10 +94,10 @@ subagent area (wide) or the whole body (medium/narrow); `Esc` returns.
 - Starts as the agent in the focused pane from `HERDR_PLUGIN_CONTEXT_JSON`;
   if that pane has no agent, the most recently active agent in the current
   workspace.
-- `m` opens a picker of all herdr agents (grouped by workspace/tab, with
-  status) to change the main agent.
-- `a` toggles **all agents** mode: every root agent becomes a compact card
-  with its subagent count; `Enter` promotes one to main.
+- `a` (or `m`) opens the **agents view**: every root agent herdr knows about,
+  grouped by workspace, with status, subagent count and current activity;
+  `Enter` promotes one to main. (M4 merged the planned picker and all-agents
+  mode into this one view.)
 - `o` jumps herdr focus to the main agent's pane (`agent.focus`; subagents share their parent's pane).
 
 ## Keys
