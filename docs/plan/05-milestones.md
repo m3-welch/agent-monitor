@@ -9,9 +9,9 @@ Each milestone ends in something runnable and reviewable.
   sanitized fixtures; write `docs/formats/{claude,copilot}.md`.
 - **Exit:** fixtures committed; plan updated where formats differ.
 - **Status: done**, with gaps carried into M1: no real Copilot recording
-  (fixture is schema-derived), no Claude background-subagent recording, and
-  `herdr plugin link` not yet run against a real herdr (the manifest is
-  checked by `tests/manifest.rs` against herdr's documented rules instead).
+  (fixture is schema-derived) and no Claude background-subagent recording.
+  `herdr plugin link .` succeeded on herdr 0.9.5 (plugin enabled with both
+  panes); opening the pane inside a running herdr session is still untested.
 
 ## M1 — Data layer (no UI)
 - herdr client: snapshot, agent list, event subscription with resync.
