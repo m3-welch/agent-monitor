@@ -41,4 +41,4 @@ expression: out
 │14:21:55 ✓ Bash   <redacted>                                             │┃                                           ┃
 │14:21:51   msg    <redacted>                                             │┃                                           ┃
 └─────────────────────────────────────────────────────────────────────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
- ↑↓ select  ⏎ details  tab focus  h hide done  q quit
+ ↑↓ select  ⏎ details  h hide done  f follow  a agents  ? help  q quit

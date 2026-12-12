@@ -1,0 +1,28 @@
+---
+source: tests/render.rs
+expression: "draw(&snap, &mut a, &ctx, 80, 24)"
+---
+ Agent Monitor · Copilot CLI · /work/demo                             ● working
+┏ Agents 1 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃▸ ● copilot  Copilot CLI · working · main                                     ┃
+┃    subagents 3 (0 running)  updated 30s ago                                  ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ ↑↓ select  ⏎ make main  o go to pane  esc back  q quit

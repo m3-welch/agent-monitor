@@ -41,4 +41,4 @@ expression: out
 │14:21:55 ✓ Bash   <redacted>                                    │┃                                                    ┃
 │14:21:51   msg    <redacted>                                    │┃                                                    ┃
 └────────────────────────────────────────────────────────────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
- ↑↓ scroll  g/G top/bottom  p prompt  r result  esc back  q quit
+ ↑↓ scroll  g/G top/bottom  p prompt  r result  esc back  ? help

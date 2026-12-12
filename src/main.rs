@@ -16,6 +16,8 @@ use std::time::{Duration, Instant};
 const TICK: Duration = Duration::from_millis(500);
 /// Redraw at least this often so elapsed times keep counting.
 const CLOCK: Duration = Duration::from_secs(1);
+/// How long a footer message stays.
+const FLASH: Duration = Duration::from_secs(3);
 
 #[derive(Parser, Debug)]
 #[command(version, about)]
@@ -61,7 +63,12 @@ fn main() -> Result<()> {
     let m = make_monitor(&ctx, args.standalone, args.within_mins);
     match args.command {
         Some(Command::Dump { json, watch }) => run_dump(m, json, watch),
-        None => run_tui(m, &ctx),
+        None => {
+            let herdr = herdr::socket_path()
+                .filter(|_| !args.standalone)
+                .map(herdr::Client::new);
+            run_tui(m, &ctx, herdr)
+        }
     }
 }
 
@@ -100,7 +107,7 @@ fn run_dump(mut m: Monitor, json: bool, watch: bool) -> Result<()> {
     Ok(())
 }
 
-fn run_tui(m: Monitor, ctx: &HerdrContext) -> Result<()> {
+fn run_tui(m: Monitor, ctx: &HerdrContext, herdr: Option<herdr::Client>) -> Result<()> {
     let prefs_path = ctx.state_dir.as_deref().map(prefs::file);
     let prefs = prefs_path.as_deref().map(prefs::load).unwrap_or_default();
     let mut app = App::new(ctx.focused_pane_id().map(String::from), prefs.hide_done);
@@ -108,7 +115,7 @@ fn run_tui(m: Monitor, ctx: &HerdrContext) -> Result<()> {
 
     // ratatui::init installs a panic hook that restores the terminal.
     let mut terminal = ratatui::init();
-    let result = tui_loop(&mut terminal, &mut app, &snapshots);
+    let result = tui_loop(&mut terminal, &mut app, &snapshots, herdr.as_ref());
     ratatui::restore();
 
     if let Some(p) = prefs_path {
@@ -126,6 +133,7 @@ fn tui_loop(
     terminal: &mut ratatui::DefaultTerminal,
     app: &mut App,
     snapshots: &std::sync::mpsc::Receiver<Snapshot>,
+    herdr: Option<&herdr::Client>,
 ) -> Result<()> {
     let mut snap = Snapshot {
         source: "starting".into(),
@@ -134,7 +142,35 @@ fn tui_loop(
     };
     let mut dirty = true;
     let mut last_draw = Instant::now();
+    let mut flash_since: Option<Instant> = None;
     while !app.quit {
+        for e in app.effects.drain(..) {
+            match e {
+                app::Effect::FocusPane(pane) => {
+                    let res = match herdr {
+                        Some(c) => c
+                            .request("agent.focus", serde_json::json!({ "target": pane }))
+                            .map(|_| ()),
+                        None => Err(anyhow::anyhow!("not connected to herdr")),
+                    };
+                    if let Err(err) = res {
+                        app.flash = Some(format!("couldn't focus {pane}: {err}"));
+                    }
+                }
+            }
+            dirty = true;
+        }
+        // Footer messages last a few seconds.
+        match (&app.flash, flash_since) {
+            (Some(_), None) => flash_since = Some(Instant::now()),
+            (Some(_), Some(t)) if t.elapsed() >= FLASH => {
+                app.flash = None;
+                flash_since = None;
+                dirty = true;
+            }
+            (None, Some(_)) => flash_since = None,
+            _ => {}
+        }
         // Newest snapshot wins; older ones are skipped.
         while let Ok(s) = snapshots.try_recv() {
             snap = s;
@@ -154,7 +190,7 @@ fn tui_loop(
         if event::poll(Duration::from_millis(100))? {
             match event::read()? {
                 Event::Key(key) if key.kind == KeyEventKind::Press => {
-                    if let Some(a) = app::action_for(key, app.detail.is_some()) {
+                    if let Some(a) = app::action_for(key, app.mode()) {
                         app.apply(a, &snap);
                         dirty = true;
                     }

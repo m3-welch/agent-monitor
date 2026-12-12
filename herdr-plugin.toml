@@ -1,8 +1,9 @@
 id = "m3-welch.agent-monitor"
 name = "Agent Monitor"
 version = "0.1.0"
-# 0.9.0 is a placeholder floor; M1 confirms the oldest herdr with every API we use.
-min_herdr_version = "0.9.0"
+# Plugin install, panes and agent_session exist since 0.7; 0.9.1 makes
+# `agent focus` (our jump-to-pane) move attached clients. Tested on 0.9.5.
+min_herdr_version = "0.9.1"
 description = "Dashboard for agent and subagent activity (Claude Code, Copilot CLI)"
 platforms = ["linux", "macos"]
 
@@ -22,3 +23,18 @@ placement = "popup"
 width = "90%"
 height = "85%"
 command = ["./bin/agent-monitor"]
+
+# Bind these to keys with `type = "plugin_action"` (see README).
+[[actions]]
+id = "open"
+title = "Open Agent Monitor"
+description = "Open the agent dashboard in a split"
+contexts = ["global"]
+command = ["sh", "scripts/open.sh", "dashboard"]
+
+[[actions]]
+id = "open-popup"
+title = "Open Agent Monitor (popup)"
+description = "Open the agent dashboard in a popup"
+contexts = ["global"]
+command = ["sh", "scripts/open.sh", "dashboard-popup"]

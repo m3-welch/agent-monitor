@@ -21,4 +21,4 @@ expression: out
 ┃   ✓ Explore 4s done "Check tests"                        ┃
 ┃ ✗ General 20s failed "Run migration"                     ┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
- ↑↓ select  ⏎ details  tab focus  h hide done  q quit
+ ↑↓ select  ⏎ details  h hide done  f follow  a agents  ? h…

@@ -1,0 +1,12 @@
+---
+source: tests/render.rs
+expression: "draw(&snap, &mut a, &ctx, 40, 8)"
+---
+ Agent Monitor · Copilot CLI… ● working
+┏ Keys ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃Dashboard                             ┃
+┃  ↑↓ j k        select subagent       ┃
+┃  g G           first / last          ┃
+┃  enter         details for the selec…┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ any key close help

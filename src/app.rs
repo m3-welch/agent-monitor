@@ -1,4 +1,6 @@
-//! Dashboard state and input handling. Pure: no terminal, no I/O.
+//! Dashboard state and input handling. Pure: no terminal, no I/O. Things
+//! that need I/O (focusing a herdr pane) are queued as [`Effect`]s for the
+//! main loop.
 
 use crate::monitor::{RootSnapshot, Snapshot};
 use crate::session::{Node, Status, TreeNode};
@@ -23,16 +25,41 @@ pub enum Action {
     Back,
     TogglePrompt,
     ToggleResult,
+    ToggleFollow,
+    ToggleAgents,
+    JumpToPane,
+    Help,
 }
 
-/// Map a key to an action. Keys mean different things in the detail view.
-pub fn action_for(key: KeyEvent, in_detail: bool) -> Option<Action> {
+/// What the screen is showing; keys mean different things in each.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Mode {
+    Dashboard,
+    Detail,
+    /// Every root agent herdr knows about; pick one as the main agent.
+    Agents,
+    Help,
+}
+
+/// Map a key to an action in the given mode.
+pub fn action_for(key: KeyEvent, mode: Mode) -> Option<Action> {
+    use Mode::*;
     if key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('c') {
         return Some(Action::Quit);
     }
+    if mode == Help {
+        // Any key closes help, except quit.
+        return Some(match key.code {
+            KeyCode::Char('q') => Action::Quit,
+            _ => Action::Back,
+        });
+    }
     Some(match key.code {
         KeyCode::Char('q') => Action::Quit,
-        KeyCode::Esc | KeyCode::Backspace if in_detail => Action::Back,
+        KeyCode::Char('?') => Action::Help,
+        KeyCode::Char('o') => Action::JumpToPane,
+        KeyCode::Char('a') | KeyCode::Char('m') => Action::ToggleAgents,
+        KeyCode::Esc | KeyCode::Backspace if mode != Dashboard => Action::Back,
         KeyCode::Esc => Action::Quit,
         KeyCode::Up | KeyCode::Char('k') => Action::Up,
         KeyCode::Down | KeyCode::Char('j') => Action::Down,
@@ -40,15 +67,23 @@ pub fn action_for(key: KeyEvent, in_detail: bool) -> Option<Action> {
         KeyCode::End | KeyCode::Char('G') => Action::Bottom,
         KeyCode::PageUp => Action::PageUp,
         KeyCode::PageDown => Action::PageDown,
-        KeyCode::Char('h') => Action::ToggleHideDone,
-        KeyCode::Char(']') => Action::NextMain,
-        KeyCode::Char('[') => Action::PrevMain,
-        KeyCode::Char('p') if in_detail => Action::TogglePrompt,
-        KeyCode::Char('r') if in_detail => Action::ToggleResult,
-        KeyCode::Tab | KeyCode::BackTab if !in_detail => Action::SwitchFocus,
-        KeyCode::Enter if !in_detail => Action::Open,
+        KeyCode::Enter if mode != Detail => Action::Open,
+        KeyCode::Char('h') if mode != Agents => Action::ToggleHideDone,
+        KeyCode::Char(']') if mode != Agents => Action::NextMain,
+        KeyCode::Char('[') if mode != Agents => Action::PrevMain,
+        KeyCode::Char('p') if mode == Detail => Action::TogglePrompt,
+        KeyCode::Char('r') if mode == Detail => Action::ToggleResult,
+        KeyCode::Tab | KeyCode::BackTab if mode == Dashboard => Action::SwitchFocus,
+        KeyCode::Char('f') if mode == Dashboard => Action::ToggleFollow,
         _ => return None,
     })
+}
+
+/// Side effects for the main loop to carry out.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Effect {
+    /// Ask herdr to focus this pane (`agent.focus`).
+    FocusPane(String),
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -140,6 +175,15 @@ pub struct App {
     pub detail: Option<Detail>,
     /// Layout tier of the last frame (for hysteresis).
     pub tier: Option<Tier>,
+    /// Agents view open, with the cursor at this root index.
+    pub agents: Option<usize>,
+    pub help: bool,
+    /// Keep the newest running subagent selected.
+    pub follow: bool,
+    /// Queued for the main loop.
+    pub effects: Vec<Effect>,
+    /// A short message for the footer; the main loop clears it after a while.
+    pub flash: Option<String>,
 }
 
 impl App {
@@ -156,7 +200,73 @@ impl App {
         snap.roots.iter().find(|r| &r.id == id)
     }
 
+    pub fn mode(&self) -> Mode {
+        if self.help {
+            Mode::Help
+        } else if self.agents.is_some() {
+            Mode::Agents
+        } else if self.detail.is_some() {
+            Mode::Detail
+        } else {
+            Mode::Dashboard
+        }
+    }
+
     pub fn apply(&mut self, action: Action, snap: &Snapshot) {
+        // Keys that work the same everywhere.
+        match action {
+            Action::Quit => {
+                self.quit = true;
+                return;
+            }
+            _ if self.help => {
+                self.help = false;
+                return;
+            }
+            Action::Help => {
+                self.help = true;
+                return;
+            }
+            Action::JumpToPane => {
+                self.jump(snap);
+                return;
+            }
+            _ => {}
+        }
+        if let Some(cur) = self.agents {
+            let n = snap.roots.len();
+            let last = n.saturating_sub(1);
+            match action {
+                Action::Up => self.agents = Some(cur.saturating_sub(1)),
+                Action::Down => self.agents = Some((cur + 1).min(last)),
+                Action::PageUp | Action::Top => self.agents = Some(0),
+                Action::PageDown | Action::Bottom => self.agents = Some(last),
+                Action::Open => {
+                    if let Some(r) = snap.roots.get(cur) {
+                        if self.main.as_ref() != Some(&r.id) {
+                            self.main = Some(r.id.clone());
+                            self.selected = None;
+                            self.last_index = 0;
+                            self.detail = None;
+                        }
+                    }
+                    self.agents = None;
+                }
+                Action::Back | Action::ToggleAgents => self.agents = None,
+                _ => {}
+            }
+            self.reconcile(snap);
+            return;
+        }
+        if action == Action::ToggleAgents {
+            let cur = self
+                .main
+                .as_ref()
+                .and_then(|m| snap.roots.iter().position(|r| &r.id == m))
+                .unwrap_or(0);
+            self.agents = Some(cur);
+            return;
+        }
         if let Some(d) = &mut self.detail {
             let max = d.max_scroll.get();
             let page = d.page.get().max(1);
@@ -204,7 +314,23 @@ impl App {
             }
         }
         match action {
-            Action::Quit => self.quit = true,
+            Action::Quit
+            | Action::Help
+            | Action::JumpToPane
+            | Action::ToggleAgents
+            | Action::Back
+            | Action::PageUp
+            | Action::PageDown
+            | Action::TogglePrompt
+            | Action::ToggleResult => {}
+            Action::ToggleFollow => {
+                self.follow = !self.follow;
+                self.flash = Some(if self.follow {
+                    "follow on: the newest running subagent stays selected".into()
+                } else {
+                    "follow off".into()
+                });
+            }
             Action::SwitchFocus => {
                 self.focus = match self.focus {
                     Focus::Main => Focus::Subagents,
@@ -222,11 +348,6 @@ impl App {
                     ..Default::default()
                 });
             }
-            Action::Back
-            | Action::PageUp
-            | Action::PageDown
-            | Action::TogglePrompt
-            | Action::ToggleResult => {}
             Action::ToggleHideDone => self.hide_done = !self.hide_done,
             Action::NextMain | Action::PrevMain => {
                 let n = snap.roots.len();
@@ -264,9 +385,39 @@ impl App {
                 };
                 self.selected = Some(keys[idx].clone());
                 self.last_index = idx;
+                // Choosing by hand stops following.
+                self.follow = false;
             }
         }
         self.reconcile(snap);
+    }
+
+    /// Queue a herdr focus for the agent under the cursor (agents view) or
+    /// the main agent. Subagents run in their parent's pane.
+    fn jump(&mut self, snap: &Snapshot) {
+        let root = match self.agents {
+            Some(i) => snap.roots.get(i),
+            None => self.main_root(snap),
+        };
+        match root.and_then(|r| r.herdr.as_ref()) {
+            Some(h) => {
+                self.effects.push(Effect::FocusPane(h.pane_id.clone()));
+                self.flash = Some(format!("focusing {}", h.pane_id));
+            }
+            None => {
+                self.flash = Some("no herdr pane to jump to (not running under herdr)".into());
+            }
+        }
+    }
+
+    /// With follow on: the most recently started running subagent.
+    fn follow_target(&self, snap: &Snapshot) -> Option<String> {
+        let tree = self.main_root(snap)?.tree.as_ref()?;
+        let (rows, _) = visible_rows(tree, self.hide_done);
+        rows.iter()
+            .filter(|r| matches!(r.status, Status::Working | Status::Blocked))
+            .max_by_key(|r| r.node.started_at)
+            .map(|r| r.node.key.clone())
     }
 
     pub fn row_keys(&self, snap: &Snapshot) -> Vec<String> {
@@ -308,6 +459,14 @@ impl App {
             self.main = pick.map(|r| r.id.clone());
             self.selected = None;
             self.last_index = 0;
+        }
+        if let Some(i) = self.agents {
+            self.agents = Some(i.min(snap.roots.len().saturating_sub(1)));
+        }
+        if self.follow {
+            if let Some(k) = self.follow_target(snap) {
+                self.selected = Some(k);
+            }
         }
         let keys = self.row_keys(snap);
         match self
@@ -381,7 +540,11 @@ pub mod tests {
             label: format!("agent {id}"),
             harness: Some(Harness::ClaudeCode),
             status,
-            herdr: None,
+            herdr: Some(crate::herdr::HerdrAgent {
+                pane_id: id.into(),
+                workspace_id: "w1".into(),
+                ..Default::default()
+            }),
             session_path: None,
             matched_by: None,
             harness_version: None,
@@ -463,8 +626,8 @@ pub mod tests {
     #[test]
     fn keys_map_to_actions() {
         use ratatui::crossterm::event::KeyEvent;
-        let k = |c| action_for(KeyEvent::from(c), false);
-        let d = |c| action_for(KeyEvent::from(c), true);
+        let k = |c| action_for(KeyEvent::from(c), Mode::Dashboard);
+        let d = |c| action_for(KeyEvent::from(c), Mode::Detail);
         assert_eq!(k(KeyCode::Char('h')), Some(Action::ToggleHideDone));
         assert_eq!(k(KeyCode::Down), Some(Action::Down));
         assert_eq!(k(KeyCode::Char('x')), None);
@@ -476,10 +639,95 @@ pub mod tests {
         assert_eq!(
             action_for(
                 KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL),
-                true
+                Mode::Detail
             ),
             Some(Action::Quit)
         );
+    }
+
+    #[test]
+    fn agents_view_promotes_a_new_main_agent() {
+        let snap = sample_snapshot();
+        let mut app = App::new(Some("w1:p1".into()), false);
+        app.reconcile(&snap);
+        app.apply(Action::Down, &snap);
+        app.apply(Action::ToggleAgents, &snap);
+        assert_eq!(app.mode(), Mode::Agents);
+        assert_eq!(app.agents, Some(0), "cursor starts on the current main");
+        app.apply(Action::Down, &snap);
+        app.apply(Action::Down, &snap); // clamped to the last agent
+        assert_eq!(app.agents, Some(1));
+        app.apply(Action::Open, &snap);
+        assert_eq!(app.mode(), Mode::Dashboard);
+        assert_eq!(app.main.as_deref(), Some("w1:p2"));
+        assert_eq!(app.selected.as_deref(), Some("a"), "selection resets");
+
+        // Esc leaves without changing anything.
+        app.apply(Action::ToggleAgents, &snap);
+        app.apply(Action::Up, &snap);
+        app.apply(Action::Back, &snap);
+        assert_eq!(app.main.as_deref(), Some("w1:p2"));
+    }
+
+    #[test]
+    fn jump_queues_a_focus_for_the_right_pane() {
+        let snap = sample_snapshot();
+        let mut app = App::new(Some("w1:p1".into()), false);
+        app.reconcile(&snap);
+        app.apply(Action::JumpToPane, &snap);
+        assert_eq!(app.effects, vec![Effect::FocusPane("w1:p1".into())]);
+        app.effects.clear();
+        app.apply(Action::ToggleAgents, &snap);
+        app.apply(Action::Down, &snap);
+        app.apply(Action::JumpToPane, &snap);
+        assert_eq!(app.effects, vec![Effect::FocusPane("w1:p2".into())]);
+
+        // Without herdr there's nothing to focus: a message instead.
+        let mut standalone = sample_snapshot();
+        for r in &mut standalone.roots {
+            r.herdr = None;
+        }
+        let mut app = App::new(None, false);
+        app.reconcile(&standalone);
+        app.apply(Action::JumpToPane, &standalone);
+        assert!(app.effects.is_empty());
+        assert!(
+            app.flash
+                .as_deref()
+                .unwrap()
+                .contains("not running under herdr")
+        );
+    }
+
+    #[test]
+    fn follow_selects_newest_running_and_stops_on_manual_move() {
+        let snap = sample_snapshot();
+        let mut app = App::new(Some("w1:p1".into()), false);
+        app.reconcile(&snap);
+        assert_eq!(app.selected.as_deref(), Some("a"));
+        app.apply(Action::ToggleFollow, &snap);
+        assert!(app.follow);
+        // a and b1 are running; neither has a start time, so the later row wins.
+        assert_eq!(app.selected.as_deref(), Some("b1"));
+        app.apply(Action::Top, &snap);
+        assert!(!app.follow);
+        assert_eq!(app.selected.as_deref(), Some("a"));
+    }
+
+    #[test]
+    fn help_swallows_the_next_key() {
+        let snap = sample_snapshot();
+        let mut app = App::new(None, false);
+        app.reconcile(&snap);
+        app.apply(Action::Help, &snap);
+        assert_eq!(app.mode(), Mode::Help);
+        assert_eq!(
+            action_for(KeyEvent::from(KeyCode::Char('h')), Mode::Help),
+            Some(Action::Back)
+        );
+        app.apply(Action::ToggleHideDone, &snap);
+        assert_eq!(app.mode(), Mode::Dashboard);
+        assert!(!app.hide_done, "the key only closed help");
     }
 
     #[test]

@@ -21,4 +21,4 @@ expression: out
 ┏ Subagents 1 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃▸✓ web-fetch 6s done "Read herdr plugin docs"             ┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
- ↑↓ select  ⏎ details  tab focus  h hide done  q quit
+ ↑↓ select  ⏎ details  h hide done  f follow  a agents  ? h…

@@ -41,4 +41,4 @@ expression: out
 │                                                                │┃                                                    ┃
 │                                                                │┃                                                    ┃
 └────────────────────────────────────────────────────────────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
- ↑↓ scroll  g/G top/bottom  p prompt  r result  esc back  q quit
+ ↑↓ scroll  g/G top/bottom  p prompt  r result  esc back  ? help

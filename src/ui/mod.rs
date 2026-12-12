@@ -5,13 +5,15 @@
 //! - [`dashboard`] draws the main agent and the subagent list.
 //! - [`detail`] draws the focused agent's detail view.
 
+pub mod agents;
 pub mod dashboard;
 pub mod detail;
 pub mod format;
+pub mod help;
 pub mod layout;
 pub mod theme;
 
-use crate::app::{App, visible_rows};
+use crate::app::{App, Mode, visible_rows};
 use crate::monitor::{RootSnapshot, Snapshot};
 use chrono::{DateTime, FixedOffset, Local, Utc};
 use ratatui::{
@@ -68,8 +70,28 @@ pub fn render(frame: &mut Frame, snap: &Snapshot, app: &App, ctx: &RenderCtx) {
         return;
     };
     header_line(frame, a.header, snap, root);
-    footer_line(frame, a.footer, snap, app, detail_node.is_some());
+    footer_line(frame, a.footer, snap, app);
+    body(frame, &a, snap, app, ctx, &rows, hidden);
+    if app.help {
+        help::render(frame, a.body);
+    }
+}
 
+fn body(
+    frame: &mut Frame,
+    a: &layout::Areas,
+    snap: &Snapshot,
+    app: &App,
+    ctx: &RenderCtx,
+    rows: &[crate::app::Row],
+    hidden: usize,
+) {
+    if app.agents.is_some() {
+        agents::render(frame, a.body, snap, app, ctx);
+        return;
+    }
+    let root = app.main_root(snap);
+    let detail_node = app.detail_node(snap);
     let Some(r) = root else {
         dashboard::empty_state(frame, a.body, snap);
         return;
@@ -85,7 +107,7 @@ pub fn render(frame: &mut Frame, snap: &Snapshot, app: &App, ctx: &RenderCtx) {
         }
         _ => {
             dashboard::main_panel(frame, a.main, r, app, ctx, a.main_compact);
-            dashboard::subagent_panel(frame, a.side, &rows, hidden, app, ctx, a.list_mode);
+            dashboard::subagent_panel(frame, a.side, rows, hidden, app, ctx, a.list_mode);
         }
     }
 }
@@ -158,40 +180,53 @@ fn header_line(frame: &mut Frame, area: Rect, snap: &Snapshot, root: Option<&Roo
     frame.render_widget(Paragraph::new(fit_spans(spans, w)), area);
 }
 
-fn footer_line(frame: &mut Frame, area: Rect, snap: &Snapshot, app: &App, in_detail: bool) {
+fn footer_line(frame: &mut Frame, area: Rect, snap: &Snapshot, app: &App) {
     let mut spans = Vec::new();
-    if let Some(err) = &snap.herdr_error {
+    if let Some(msg) = &app.flash {
+        spans.push(Span::styled(
+            format!(" {msg} "),
+            Style::default().fg(Color::Yellow),
+        ));
+    } else if let Some(err) = &snap.herdr_error {
         spans.push(Span::styled(
             format!(" herdr unreachable: {err} "),
             Style::default().fg(Color::Red),
         ));
     } else {
-        let hints: Vec<(&str, &str)> = if in_detail {
-            vec![
+        let hints: Vec<(&str, &str)> = match app.mode() {
+            Mode::Help => vec![("any key", "close help")],
+            Mode::Agents => vec![
+                ("↑↓", "select"),
+                ("⏎", "make main"),
+                ("o", "go to pane"),
+                ("esc", "back"),
+                ("q", "quit"),
+            ],
+            Mode::Detail => vec![
                 ("↑↓", "scroll"),
                 ("g/G", "top/bottom"),
                 ("p", "prompt"),
                 ("r", "result"),
                 ("esc", "back"),
-                ("q", "quit"),
-            ]
-        } else {
-            let hide = if app.hide_done {
-                "show done"
-            } else {
-                "hide done"
-            };
-            let mut h = vec![
-                ("↑↓", "select"),
-                ("⏎", "details"),
-                ("tab", "focus"),
-                ("h", hide),
-            ];
-            if snap.roots.len() > 1 {
-                h.push(("[ ]", "main agent"));
+                ("?", "help"),
+            ],
+            Mode::Dashboard => {
+                let hide = if app.hide_done {
+                    "show done"
+                } else {
+                    "hide done"
+                };
+                let follow = if app.follow { "unfollow" } else { "follow" };
+                vec![
+                    ("↑↓", "select"),
+                    ("⏎", "details"),
+                    ("h", hide),
+                    ("f", follow),
+                    ("a", "agents"),
+                    ("?", "help"),
+                    ("q", "quit"),
+                ]
             }
-            h.push(("q", "quit"));
-            h
         };
         for (k, what) in hints {
             spans.push(Span::styled(format!(" {k}"), theme::bold()));

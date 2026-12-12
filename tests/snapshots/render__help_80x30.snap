@@ -1,0 +1,34 @@
+---
+source: tests/render.rs
+expression: "draw(&snap, &mut a, &ctx, 80, 30)"
+---
+ Agent Monitor · Copilot CLI · /work/demo                             ● working
+┌ copilot (Copilot CLI · claude-sonnet-5-5) ───────────────────────────────────┐
+│● working  updated 30s ago                                                    │
+│tool┏ Keys ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓     │
+│    ┃Dashboard                                                          ┃     │
+│Said┃  ↑↓ j k        select subagent                                    ┃     │
+│    ┃  g G           first / last                                       ┃     │
+│Rece┃  enter         details for the selection (main agent if focused)  ┃     │
+│10:0┃  tab           focus main panel / subagent list                   ┃     │
+│10:0┃  h             hide / show finished subagents                     ┃     │
+│10:0┃  f             follow: keep the newest running subagent selected  ┃     │
+│10:0┃  [ ]           previous / next main agent                         ┃     │
+│10:0┃                                                                   ┃     │
+│10:0┃Detail view                                                        ┃     │
+│    ┃  ↑↓ PgUp PgDn  scroll the timeline                                ┃     │
+│    ┃  g G           oldest / newest (G follows)                        ┃     │
+│    ┃  p r           expand prompt / result                             ┃     │
+│    ┃  esc           back                                               ┃     │
+│    ┃                                                                   ┃     │
+└────┃Anywhere                                                           ┃─────┘
+┏ Sub┃  a m           agents: pick the main agent                        ┃━━━━━┓
+┃▸✓ E┃  o             focus the agent's herdr pane                       ┃     ┃
+┃   "┃  ?             this help                                          ┃     ┃
+┃   t┃  q             quit                                               ┃     ┃
+┃    ┃                                                                   ┃     ┃
+┃ ✗ G┃any key to close                                                   ┃     ┃
+┃   "┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛     ┃
+┃   <redacted>                                                                 ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+ any key close help

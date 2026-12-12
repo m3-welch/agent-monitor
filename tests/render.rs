@@ -148,6 +148,10 @@ fn random_sizes_and_keys_never_panic_or_lose_selection() {
         KeyCode::Enter,
         KeyCode::Esc,
         KeyCode::Char(']'),
+        KeyCode::Char('a'),
+        KeyCode::Char('f'),
+        KeyCode::Char('o'),
+        KeyCode::Char('?'),
     ];
     let mut seed: u64 = 0x5eed;
     let mut next = |n: u64| {
@@ -168,7 +172,7 @@ fn random_sizes_and_keys_never_panic_or_lose_selection() {
         for _ in 0..1500 {
             if next(3) == 0 {
                 let key = keys[next(keys.len() as u64) as usize];
-                if let Some(act) = action_for(KeyEvent::from(key), a.detail.is_some()) {
+                if let Some(act) = action_for(KeyEvent::from(key), a.mode()) {
                     if act != Action::Quit {
                         a.apply(act, &snap);
                     }
@@ -201,4 +205,16 @@ fn random_sizes_and_keys_never_panic_or_lose_selection() {
         }
         assert!(opened > 0, "the run should exercise the detail view");
     }
+}
+
+#[test]
+fn agents_view_and_help_overlay() {
+    let (snap, ctx) = fixture(Harness::CopilotCli, COPILOT, "copilot");
+    let mut a = app(&snap);
+    a.apply(Action::ToggleAgents, &snap);
+    insta::assert_snapshot!("agents_80x24", draw(&snap, &mut a, &ctx, 80, 24));
+    a.apply(Action::Back, &snap);
+    a.apply(Action::Help, &snap);
+    insta::assert_snapshot!("help_80x30", draw(&snap, &mut a, &ctx, 80, 30));
+    insta::assert_snapshot!("help_40x8", draw(&snap, &mut a, &ctx, 40, 8));
 }

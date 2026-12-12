@@ -61,4 +61,4 @@ expression: out
 │14:14:26   msg    <redacted>                                                                                │┃                                                                                        ┃
 │14:14:24 ✓ Write  <redacted>                                                                                │┃                                                                                        ┃
 └────────────────────────────────────────────────────────────────────────────────────────────────────────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
- ↑↓ scroll  g/G top/bottom  p prompt  r result  esc back  q quit
+ ↑↓ scroll  g/G top/bottom  p prompt  r result  esc back  ? help

@@ -259,6 +259,9 @@ pub fn subagent_panel(
     if hidden > 0 {
         title.push_str(&format!("({hidden} done hidden) "));
     }
+    if app.follow {
+        title.push_str("· following ");
+    }
     let focused = app.focus == Focus::Subagents;
     let block = panel(Span::styled(title, theme::bold()), focused);
     let inner = block.inner(area);
