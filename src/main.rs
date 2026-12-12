@@ -1,15 +1,22 @@
 //! agent-monitor: a herdr plugin pane that shows agent and subagent activity.
-//!
-//! M1: data layer (herdr client, harness adapters, agent tree) and the
-//! `dump` debug command. The dashboard pane is still the M0 placeholder;
-//! the real UI arrives in M2 (see docs/plan/).
 
-use agent_monitor::{context, dump, herdr, monitor, placeholder};
+use agent_monitor::{
+    app::{self, App},
+    context::HerdrContext,
+    dump, herdr,
+    monitor::{self, DataRoots, Monitor, Snapshot, Source},
+    prefs, ui,
+};
 use anyhow::Result;
+use chrono::Utc;
 use clap::{Parser, Subcommand};
-use monitor::{DataRoots, Monitor, Source};
-use ratatui::crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
-use std::{sync::mpsc, time::Duration};
+use ratatui::crossterm::event::{self, Event, KeyEventKind};
+use std::time::{Duration, Instant};
+
+/// How often log files and herdr are re-read without a herdr event.
+const TICK: Duration = Duration::from_millis(500);
+/// Redraw at least this often so elapsed times keep counting.
+const CLOCK: Duration = Duration::from_secs(1);
 
 #[derive(Parser, Debug)]
 #[command(version, about)]
@@ -17,6 +24,14 @@ struct Args {
     /// Print the herdr context this process received as JSON and exit.
     #[arg(long)]
     print_context: bool,
+
+    /// Don't use herdr; show recently active sessions found on disk.
+    #[arg(long, global = true)]
+    standalone: bool,
+
+    /// Standalone mode: include sessions modified within this many minutes.
+    #[arg(long, global = true, default_value_t = 60)]
+    within_mins: u64,
 
     #[command(subcommand)]
     command: Option<Command>,
@@ -32,37 +47,27 @@ enum Command {
         /// Keep running and print again whenever something changes.
         #[arg(long)]
         watch: bool,
-        /// Don't use herdr; scan recently modified sessions instead.
-        #[arg(long)]
-        standalone: bool,
-        /// Standalone mode: include sessions modified within this many minutes.
-        #[arg(long, default_value_t = 60)]
-        within_mins: u64,
     },
 }
 
 fn main() -> Result<()> {
     let args = Args::parse();
-    let ctx = context::HerdrContext::from_env();
+    let ctx = HerdrContext::from_env();
 
     if args.print_context {
         println!("{}", serde_json::to_string_pretty(&ctx)?);
         return Ok(());
     }
 
+    let m = make_monitor(&ctx, args.standalone, args.within_mins);
     match args.command {
-        Some(Command::Dump {
-            json,
-            watch,
-            standalone,
-            within_mins,
-        }) => run_dump(&ctx, json, watch, standalone, within_mins),
-        None => run_tui(&ctx),
+        Some(Command::Dump { json, watch }) => run_dump(m, json, watch),
+        None => run_tui(m, &ctx),
     }
 }
 
 /// herdr if a socket is available (unless `standalone`), else scan mode.
-fn make_monitor(ctx: &context::HerdrContext, standalone: bool, within_mins: u64) -> Monitor {
+fn make_monitor(ctx: &HerdrContext, standalone: bool, within_mins: u64) -> Monitor {
     let source = match herdr::socket_path().filter(|_| !standalone) {
         Some(p) => Source::Herdr(herdr::Client::new(p)),
         None => Source::Standalone {
@@ -74,77 +79,87 @@ fn make_monitor(ctx: &context::HerdrContext, standalone: bool, within_mins: u64)
     m
 }
 
-fn run_dump(
-    ctx: &context::HerdrContext,
-    json: bool,
-    watch: bool,
-    standalone: bool,
-    within_mins: u64,
-) -> Result<()> {
-    let mut m = make_monitor(ctx, standalone, within_mins);
-    let print = |m: &Monitor| -> Result<()> {
-        let snap = m.snapshot();
+fn run_dump(mut m: Monitor, json: bool, watch: bool) -> Result<()> {
+    let print = |snap: &Snapshot| -> Result<()> {
         if json {
-            println!("{}", serde_json::to_string_pretty(&snap)?);
+            println!("{}", serde_json::to_string_pretty(snap)?);
         } else {
-            print!("{}", dump::text(&snap));
+            print!("{}", dump::text(snap));
         }
         Ok(())
     };
-    m.refresh();
-    print(&m)?;
     if !watch {
-        return Ok(());
+        m.refresh();
+        return print(&m.snapshot());
     }
-
-    let (tx, rx) = mpsc::channel();
-    let mut sub: Option<herdr::Subscriber> = None;
-    loop {
-        // Keep a herdr subscription for the current panes; events just wake us.
-        if let Source::Herdr(client) = &m.source {
-            let panes = m.herdr_pane_ids();
-            if sub
-                .as_ref()
-                .is_none_or(|s| !s.is_alive() || s.pane_ids != panes)
-            {
-                sub = Some(herdr::Subscriber::spawn(client, panes, tx.clone()));
-            }
+    for (i, snap) in monitor::spawn_worker(m, TICK).iter().enumerate() {
+        if i > 0 && !json {
+            println!("\n────────");
         }
-        // Log files are polled; herdr events or the timeout trigger a refresh.
-        let _ = rx.recv_timeout(Duration::from_millis(500));
-        while rx.try_recv().is_ok() {}
-        if m.refresh() {
-            if !json {
-                println!("\n────────");
-            }
-            print(&m)?;
-        }
+        print(&snap)?;
     }
+    Ok(())
 }
 
-fn run_tui(ctx: &context::HerdrContext) -> Result<()> {
+fn run_tui(m: Monitor, ctx: &HerdrContext) -> Result<()> {
+    let prefs_path = ctx.state_dir.as_deref().map(prefs::file);
+    let prefs = prefs_path.as_deref().map(prefs::load).unwrap_or_default();
+    let mut app = App::new(ctx.focused_pane_id().map(String::from), prefs.hide_done);
+    let snapshots = monitor::spawn_worker(m, TICK);
+
     // ratatui::init installs a panic hook that restores the terminal.
     let mut terminal = ratatui::init();
-    let result = tui_loop(&mut terminal, ctx);
+    let result = tui_loop(&mut terminal, &mut app, &snapshots);
     ratatui::restore();
+
+    if let Some(p) = prefs_path {
+        prefs::save(
+            &p,
+            &prefs::Prefs {
+                hide_done: app.hide_done,
+            },
+        );
+    }
     result
 }
 
-fn tui_loop(terminal: &mut ratatui::DefaultTerminal, ctx: &context::HerdrContext) -> Result<()> {
-    loop {
-        // Every frame re-reads the current area, so resizes are handled by
-        // simply redrawing; nothing caches the size between frames.
-        terminal.draw(|frame| placeholder::render(frame, ctx))?;
-
-        match event::read()? {
-            Event::Key(key) if key.kind == KeyEventKind::Press => match key.code {
-                KeyCode::Char('q') | KeyCode::Esc => return Ok(()),
-                KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => {
-                    return Ok(());
+fn tui_loop(
+    terminal: &mut ratatui::DefaultTerminal,
+    app: &mut App,
+    snapshots: &std::sync::mpsc::Receiver<Snapshot>,
+) -> Result<()> {
+    let mut snap = Snapshot {
+        source: "starting".into(),
+        herdr_error: None,
+        roots: Vec::new(),
+    };
+    let mut dirty = true;
+    let mut last_draw = Instant::now();
+    while !app.quit {
+        // Newest snapshot wins; older ones are skipped.
+        while let Ok(s) = snapshots.try_recv() {
+            snap = s;
+            app.reconcile(&snap);
+            dirty = true;
+        }
+        if dirty || last_draw.elapsed() >= CLOCK {
+            // The area is re-read every frame, so a resize just means a redraw.
+            terminal.draw(|f| ui::render(f, &snap, app, Utc::now()))?;
+            dirty = false;
+            last_draw = Instant::now();
+        }
+        if event::poll(Duration::from_millis(100))? {
+            match event::read()? {
+                Event::Key(key) if key.kind == KeyEventKind::Press => {
+                    if let Some(a) = app::action_for(key) {
+                        app.apply(a, &snap);
+                        dirty = true;
+                    }
                 }
+                Event::Resize(..) => dirty = true,
                 _ => {}
-            },
-            _ => {}
+            }
         }
     }
+    Ok(())
 }

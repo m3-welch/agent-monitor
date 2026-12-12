@@ -24,6 +24,19 @@ pub fn parse_record(r: &Value, file_agent: &AgentRef) -> Vec<HarnessEvent> {
         None => file_agent.clone(),
     };
 
+    // Main-transcript conversation records carry the session's cwd and version.
+    if file_agent == &AgentRef::Root && r.get("uuid").is_some() {
+        let s = |k: &str| r.get(k).and_then(Value::as_str).map(String::from);
+        if s("cwd").is_some() || s("version").is_some() {
+            out.push(HarnessEvent::SessionMeta {
+                model: None,
+                cwd: s("cwd"),
+                version: s("version"),
+                at: None,
+            });
+        }
+    }
+
     match r.get("type").and_then(Value::as_str) {
         Some("ai-title") => {
             if let Some(t) = r.get("aiTitle").and_then(Value::as_str) {

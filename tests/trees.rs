@@ -20,6 +20,8 @@ fn claude_foreground_subagent() {
     );
     let s = &w.session;
     let root = s.root();
+    assert_eq!(s.cwd.as_deref(), Some("/work/demo"));
+    assert_eq!(s.harness_version.as_deref(), Some("2.1.346"));
     assert_eq!(root.model.as_deref(), Some("claude-opus-5-5"));
     // 54 tool_use blocks in the fixture, one of which is the Agent spawn.
     assert_eq!(root.stats.tool_calls, 53);

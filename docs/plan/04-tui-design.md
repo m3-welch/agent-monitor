@@ -109,9 +109,10 @@ subagent area (wide) or the whole body (medium/narrow); `Esc` returns.
 | `Enter` | Open detail view |
 | `Esc` | Back / close detail |
 | `h` | Toggle hide done |
+| `[` / `]` | Previous / next main agent (M2; the `m` picker comes in M4) |
 | `m` | Choose main agent |
 | `a` | Toggle all-agents mode |
-| `g` | Go to agent's herdr pane |
+| `g` / `G` | First / last subagent (M2). Jump-to-pane moves to `p` in M4. |
 | `f` | Follow mode: auto-select newest active subagent |
 | `?` | Help overlay |
 | `q` | Quit |

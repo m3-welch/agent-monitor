@@ -29,6 +29,15 @@ Each milestone ends in something runnable and reviewable.
 - Main panel + subagent list, wide and narrow layouts, live updates.
 - Hide-done toggle, selection, quit, terminal restore on panic.
 - **Exit:** usable inside herdr as a split pane for both harnesses.
+- **Status: done.** Verified in a real herdr 0.9.5 (in tmux): the plugin
+  pane opens as a split, connects to herdr, and with pane `w1:p1` reported
+  as a Claude agent it showed this project's live Claude Code session;
+  herdr status changes (working → blocked → idle) appeared within 0.7 s.
+  Resizing verified live in tmux (150×32 → 90×24 → 50×12 → 30×6 → 150×20).
+  Copilot rendering verified with the schema-derived fixture only.
+  Not yet seen: a real Copilot CLI session, and the exact (integration-reported)
+  session match inside herdr; herdr ignored session reports from a test source,
+  so the cwd fallback was used.
 
 ## M3 — Resize hardening & detail view
 - All breakpoints from 04, hysteresis, truncation, tiny-screen message.

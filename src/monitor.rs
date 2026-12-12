@@ -356,11 +356,49 @@ impl Monitor {
                         .watched
                         .as_ref()
                         .and_then(|w| w.session.harness_version.clone()),
+                    cwd: r.watched.as_ref().and_then(|w| w.session.cwd.clone()),
                     tree: r.watched.as_ref().map(|w| w.session.tree()),
                 })
                 .collect(),
         }
     }
+}
+
+/// Run the monitor on a background thread. It sends a fresh [`Snapshot`]
+/// whenever something changes, refreshing on herdr events or every `tick`.
+/// The thread stops when the receiver is dropped.
+pub fn spawn_worker(mut m: Monitor, tick: Duration) -> std::sync::mpsc::Receiver<Snapshot> {
+    use std::sync::mpsc;
+    let (out_tx, out_rx) = mpsc::channel();
+    std::thread::spawn(move || {
+        let (sig_tx, sig_rx) = mpsc::channel();
+        let mut sub: Option<crate::herdr::Subscriber> = None;
+        let mut first = true;
+        loop {
+            if m.refresh() || first {
+                first = false;
+                if out_tx.send(m.snapshot()).is_err() {
+                    return;
+                }
+            }
+            if let Source::Herdr(client) = &m.source {
+                let panes = m.herdr_pane_ids();
+                if sub
+                    .as_ref()
+                    .is_none_or(|s| !s.is_alive() || s.pane_ids != panes)
+                {
+                    sub = Some(crate::herdr::Subscriber::spawn(
+                        client,
+                        panes,
+                        sig_tx.clone(),
+                    ));
+                }
+            }
+            let _ = sig_rx.recv_timeout(tick);
+            while sig_rx.try_recv().is_ok() {}
+        }
+    });
+    out_rx
 }
 
 /// Find the session log for a herdr agent.
@@ -451,6 +489,8 @@ pub struct RootSnapshot {
     pub matched_by: Option<MatchKind>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub harness_version: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cwd: Option<String>,
     pub tree: Option<TreeNode>,
 }
 

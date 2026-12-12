@@ -19,11 +19,17 @@ pub struct HerdrContext {
     pub pane_id: Option<String>,
     pub state_dir: Option<String>,
     pub config_dir: Option<String>,
-    /// Parsed `HERDR_PLUGIN_CONTEXT_JSON`, kept raw until M1 defines its shape.
+    /// Parsed `HERDR_PLUGIN_CONTEXT_JSON` (herdr `PluginInvocationContext`).
     pub context_json: Option<serde_json::Value>,
 }
 
 impl HerdrContext {
+    /// The pane that was focused when the dashboard was opened: our
+    /// initial "main agent".
+    pub fn focused_pane_id(&self) -> Option<&str> {
+        self.context_json.as_ref()?.get("focused_pane_id")?.as_str()
+    }
+
     pub fn from_env() -> Self {
         Self::from_lookup(|k| env::var(k).ok())
     }
@@ -66,7 +72,10 @@ mod tests {
             ("HERDR_ENV", "1"),
             ("HERDR_PLUGIN_ID", "m3-welch.agent-monitor"),
             ("HERDR_PANE_ID", "w1:p3"),
-            ("HERDR_PLUGIN_CONTEXT_JSON", r#"{"workspace_id":"w1"}"#),
+            (
+                "HERDR_PLUGIN_CONTEXT_JSON",
+                r#"{"workspace_id":"w1","focused_pane_id":"w1:p1"}"#,
+            ),
             ("HERDR_TAB_ID", ""),
         ]);
         let ctx = HerdrContext::from_lookup(|k| env.get(k).map(|v| v.to_string()));
@@ -74,6 +83,7 @@ mod tests {
         assert_eq!(ctx.plugin_id.as_deref(), Some("m3-welch.agent-monitor"));
         assert_eq!(ctx.pane_id.as_deref(), Some("w1:p3"));
         assert!(ctx.tab_id.is_none(), "empty values are treated as missing");
+        assert_eq!(ctx.focused_pane_id(), Some("w1:p1"));
         assert_eq!(ctx.context_json.unwrap()["workspace_id"], "w1");
     }
 }
