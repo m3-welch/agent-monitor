@@ -3,6 +3,7 @@ name = "agent-monitor"
 version = "0.1.2"
 edition = "2024"
 description = "herdr plugin: dashboard for agent and subagent activity (Claude Code, Copilot CLI)"
+license = "MIT OR Apache-2.0"
 repository = "https://github.com/m3-welch/agent-monitor"
 rust-version = "1.85"
 
